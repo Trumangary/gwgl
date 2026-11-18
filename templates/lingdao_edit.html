@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% if row %}编辑{% else %}新增{% endif %}领导签批</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; margin-top: 0; }
+        .form-group { margin-bottom: 14px; display: flex; align-items: flex-start; flex-wrap: wrap; }
+        .form-group label { width: 100px; font-weight: bold; flex-shrink: 0; padding-top: 6px; }
+        .form-group input, .form-group textarea {
+            padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 200px;
+        }
+        .form-group textarea { height: 60px; resize: vertical; }
+        .btn { padding: 8px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; text-decoration: none; color: white; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-outline { background: transparent; color: #3498db; border: 1px solid #3498db; }
+        .btn-outline:hover { background: #3498db; color: white; }
+        .back { margin-right: 15px; color: #3498db; text-decoration: none; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .col-half { flex: 1; min-width: 200px; }
+        .xuhao-display { background: #e9ecef; padding: 6px 14px; border-radius: 4px; font-weight: bold; color: #2c3e50; }
+        .hint { color: #888; font-size: 12px; margin-left: 10px; }
+        .type-badge { display: inline-block; padding: 2px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+        .type-badge.electronic { background: #cce5ff; color: #004085; }
+        .type-badge.paper { background: #e9ecef; color: #495057; }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            z-index: 9999999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            animation: toastIn 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: default;
+        }
+        .toast .toast-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0 4px;
+            line-height: 1;
+        }
+        .toast .toast-close:hover { color: white; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        .toast.warning { background: #f39c12; }
+        .toast.info { background: #3498db; }
+        .toast.out { animation: toastOut 0.4s ease forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+
+        @media (max-width: 640px) {
+            .container { padding: 15px; }
+            .form-group label { width: 80px; font-size: 13px; }
+            .toast-container { top: 75px; right: 10px; max-width: calc(100% - 20px); }
+            .toast { font-size: 13px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <h2>{% if row %}✏️ 编辑签批{% else %}📝 新增签批{% endif %}</h2>
+    <p style="color:#888;font-size:14px;margin-top:-6px;">
+        当前类型：<span class="type-badge {% if sign_type == 'electronic' %}electronic{% else %}paper{% endif %}">
+            {% if sign_type == 'electronic' %}💻 电子签批{% else %}📄 纸质签批{% endif %}
+        </span>
+        <input type="hidden" name="sign_type" value="{{ sign_type }}">
+    </p>
+    <form method="POST" id="mainForm">
+        <div class="form-row">
+            <div class="col-half">
+                <div class="form-group">
+                    <label>{% if sign_type == 'paper' %}序号{% else %}文号{% endif %}</label>
+                    {% if sign_type == 'paper' %}
+                        {% if row %}
+                            <span class="xuhao-display">{{ row.xuhao }}</span>
+                            <input type="hidden" name="xuhao" value="{{ row.xuhao }}">
+                        {% else %}
+                            <span class="xuhao-display">{{ next_xuhao }}</span>
+                            <input type="hidden" name="xuhao" value="{{ next_xuhao }}">
+                        {% endif %}
+                        <span class="hint">自动生成</span>
+                    {% else %}
+                        <span style="color:#888;font-size:14px;">电子签批不显示序号，按录入时间排序</span>
+                        <input type="hidden" name="xuhao" value="">
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label>文件时间</label>
+                    <input type="date" name="file_time" value="{{ row.file_time or today }}">
+                </div>
+                <div class="form-group">
+                    <label>来文机关</label>
+                    <input type="text" name="laiwen_jiguan" value="{{ row.laiwen_jiguan or '' }}" placeholder="如：市发改委">
+                </div>
+                <div class="form-group">
+                    <label>文号</label>
+                    <input type="text" name="wenhao" value="{{ row.wenhao or '' }}" placeholder="如：发改〔2026〕1号">
+                </div>
+                <div class="form-group">
+                    <label>文件内容</label>
+                    <textarea name="file_content">{{ row.file_content or '' }}</textarea>
+                </div>
+            </div>
+            <div class="col-half">
+                <div class="form-group">
+                    <label>领导签批</label>
+                    <textarea name="lingdao_pishi">{{ row.lingdao_pishi or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>签批日期</label>
+                    <input type="date" name="pishi_date" value="{{ row.pishi_date or today }}">
+                </div>
+                <div style="color:#888;font-size:12px;margin-top:-8px;padding-left:100px;">
+                    💡 所有签批记录默认为「已签批」状态
+                </div>
+            </div>
+        </div>
+        <div style="margin-top:25px;">
+            <button type="submit" class="btn btn-success">💾 保存</button>
+            <a href="{{ url_for('lingdao.index' if sign_type == 'paper' else 'lingdao.electronic') }}" class="back">← 返回列表</a>
+        </div>
+    </form>
+</div>
+
+<!-- Toast容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===== Toast =====
+function showToast(message, type) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'info');
+    toast.innerHTML = message + '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+    container.appendChild(toast);
+    var duration = (type === 'error') ? 5000 : (type === 'warning' ? 4000 : 3000);
+    setTimeout(function() {
+        toast.classList.add('out');
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 500);
+    }, duration);
+}
+
+// ===== 表单提交拦截：文号（电报号）查重 =====
+// 关键点：编辑场景下，如果文号没变，跳过查重，直接保存
+var __formSubmitted = false;
+
+document.getElementById('mainForm').addEventListener('submit', function(e) {
+    var form = this;
+    if (__formSubmitted) return;
+
+    e.preventDefault();
+
+    var wenhao = (form.querySelector('input[name="wenhao"]').value || '').trim();
+    var signType = "{{ sign_type }}";
+    var scope = signType === 'paper' ? 'paper' : 'electronic';
+    var excludeId = "{{ row.id if row else '' }}";
+    var originalWenhao = "{{ row.wenhao if row else '' }}";
+
+    var doSave = function() {
+        __formSubmitted = true;
+        form.submit();
+    };
+
+    if (!wenhao) { doSave(); return; }
+    // 编辑场景：文号没变 → 直接放行
+    if (excludeId && wenhao === originalWenhao) { doSave(); return; }
+
+    var fd = new FormData();
+    fd.append('wenhao', wenhao);
+    fd.append('scope', scope);
+    if (excludeId) fd.append('exclude_id', excludeId);
+
+    fetch('/api/check_duplicate', { method: 'POST', body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.duplicate) {
+                showToast('⚠️ 文号「' + wenhao + '」在本台账已存在：' + d.tip + '，不能重复添加', 'error');
+                return;
+            }
+            doSave();
+        })
+        .catch(function() { doSave(); });  // 接口异常不阻塞
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ page_title or '签批台账' }}</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            padding: 76px 20px 140px 20px;   /* 上：navbar 高度；下：底部固定栏高度 */
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 1500px;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            box-sizing: border-box;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .top-bar h2 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin: 0;
+        }
+
+        .btn { display: inline-block; padding: 8px 20px; border-radius: 5px; border: none; cursor: pointer; font-size: 14px; text-decoration: none; color: white; }
+        .btn-primary { background: #3498db; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-warning { background: #f39c12; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .btn-outline { background: transparent; color: #3498db; border: 1px solid #3498db; }
+        .btn-outline:hover { background: #3498db; color: white; }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+        .search-box input {
+            padding: 8px 14px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* ===== 表格容器：flex 自动铺满 ===== */
+        .table-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .table-wrap thead { position: sticky; top: 0; z-index: 10; }
+        .table-wrap thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #34495e !important;
+            box-shadow: 0 2px 2px -1px rgba(0,0,0,0.2) !important;
+            color: white;
+            padding: 10px 6px;
+            text-align: center;
+            white-space: nowrap;
+            word-break: keep-all;
+        }
+        .table-wrap tbody td:first-child,
+        .table-wrap thead th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            background: white;
+        }
+        .table-wrap thead th:first-child {
+            z-index: 11;
+            background: #34495e !important;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #34495e; color: white; padding: 10px 6px; text-align: center; }
+        td { padding: 8px 6px; border-bottom: 1px solid #ddd; text-align: center; vertical-align: middle; }
+        tbody tr:nth-child(even) { background-color: #f8fafc; }
+        tbody tr:hover { background-color: #f1f5f9; }
+
+        /* ===== 列宽 ===== */
+        .col-checkbox { width: 26px; min-width: 26px; }
+        .col-xuhao { width: 30px; min-width: 30px; }
+        .col-filetime { width: 75px; min-width: 75px; }
+        .col-laiwen { width: 80px; min-width: 75px; }
+        .col-wenhao { width: 100px; min-width: 80px; }
+        .col-content { width: 220px; min-width: 150px; }
+        .col-pishi { width: 220px; min-width: 150px; }
+        .col-pishidate { width: 80px; min-width: 75px; }
+        .col-track { width: 70px; min-width: 60px; }
+        .col-actions { width: 140px; min-width: 120px; }
+
+        .clickable-cell {
+            cursor: pointer;
+            padding: 4px 6px;
+            text-align: left;
+            max-width: 220px;
+            min-width: 80px;
+        }
+        .clickable-cell .cell-inner {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
+        }
+        .clickable-cell:hover { background: rgba(52,152,219,0.08); }
+
+        .track-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .track-badge.tracked { background: #d4edda; color: #155724; }
+        .track-badge.untracked { background: #e9ecef; color: #6c757d; }
+
+        .checkbox-col { width: 30px; text-align: center; }
+        .checkbox-col input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+        .batch-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .batch-actions .selected-info { font-size: 13px; color: #888; }
+        .batch-actions .selected-info strong { color: #2c3e50; }
+
+        /* ===== 固定底部栏 ===== */
+        .fixed-bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 3px solid #3498db;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+            z-index: 9998;
+            padding: 10px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: visible !important;
+        }
+        .fixed-new-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 6px;
+            background: #f0f7ff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            overflow: visible !important;
+            min-height: 48px;
+            border: 1px solid #d4e4f7;
+            position: relative;
+        }
+        .fixed-new-row .f-xuhao { flex: 0 0 40px; min-width: 30px; font-weight:bold; font-size:13px; text-align:center; background:#e9ecef; padding:0 6px; border-radius:4px; line-height:30px; color:#2c3e50; }
+        .fixed-new-row input { padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: white; height: 32px; width: 100%; min-width: 50px; }
+        .fixed-new-row input:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 3px rgba(52,152,219,0.12); }
+        .fixed-new-row .f-date { flex: 0 0 110px; min-width: 90px; }
+        .fixed-new-row .f-unit { flex: 0 0 150px; min-width: 130px; position: relative; overflow: visible !important; }
+        .fixed-new-row .f-unit .smart-wrapper { position: relative; width: 100%; overflow: visible !important; }
+        .fixed-new-row .f-unit .smart-wrapper input { width: 100%; padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; height: 32px; background: white; }
+        .fixed-new-row .f-unit .smart-wrapper input:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 3px rgba(52,152,219,0.12); }
+        .fixed-new-row .f-unit .smart-wrapper .dropdown-list { position: absolute; bottom: 100%; top: auto; left: 0; right: 0; background: white; border: 1px solid #ccc; border-bottom: none; border-radius: 4px 4px 0 0; max-height: 150px; overflow-y: auto; z-index: 9999999 !important; display: none; box-shadow: 0 -4px 8px rgba(0,0,0,0.15); }
+        .fixed-new-row .f-unit .smart-wrapper .dropdown-list.show { display: block; }
+        .fixed-new-row .f-unit .smart-wrapper .dropdown-list .item { padding: 4px 10px; cursor: pointer; font-size: 12px; }
+        .fixed-new-row .f-unit .smart-wrapper .dropdown-list .item:hover { background: #e9ecef; }
+        .fixed-new-row .f-unit .smart-wrapper .dropdown-list .no-result { padding: 4px 8px; color: #888; text-align: center; font-size: 11px; }
+        .fixed-new-row .f-wenhao { flex: 0.8 0 80px; min-width: 70px; }
+        .fixed-new-row .f-content { flex: 1.2 0 80px; min-width: 70px; }
+        .fixed-new-row .f-pishi { flex: 1.2 0 80px; min-width: 70px; }
+        .fixed-new-row .f-pishidate { flex: 0 0 110px; min-width: 90px; }
+        .fixed-new-row .f-save { flex: 0 0 56px; min-width: 50px; }
+        .btn-add-row { background: #27ae60; color: white; border: none; border-radius: 4px; padding: 5px 16px; cursor: pointer; font-size: 13px; height: 32px; font-weight: 600; white-space: nowrap; }
+        .btn-add-row:hover { background: #219a52; }
+        .btn-add-row:disabled { opacity: 0.5; cursor: not-allowed; }
+        .loading-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ddd; border-top: 2px solid #3498db; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .fixed-pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 4px 0 2px 0;
+            font-size: 13px;
+            border-top: 1px solid #eee;
+        }
+        .fixed-pagination .page-info { color: #888; }
+        .fixed-pagination .page-size-select { padding: 2px 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+        .fixed-pagination .page-btns { display: flex; gap: 2px; flex-wrap: wrap; }
+
+        .toast-container { position: fixed; top: 90px; right: 20px; z-index: 9999999; display: flex; flex-direction: column; gap: 10px; max-width: 400px; width: 100%; }
+        .toast { padding: 14px 20px; border-radius: 8px; color: white; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.15); animation: toastIn 0.4s ease; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: default; }
+        .toast .toast-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1; }
+        .toast .toast-close:hover { color: white; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        .toast.warning { background: #f39c12; }
+        .toast.info { background: #3498db; }
+        .toast.out { animation: toastOut 0.4s ease forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+
+        .msg { padding: 10px 15px; border-radius: 4px; margin: 10px 0; display: none; }
+        .msg-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .msg-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .empty { text-align: center; color: #888; padding: 30px 0; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 99999; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { max-width: 600px; width: 95%; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto; }
+        .modal-box .modal-close { float: right; font-size: 24px; cursor: pointer; color: #999; background: none; border: none; }
+        .modal-box .modal-close:hover { color: #333; }
+        .modal-box h3 { margin-top: 0; }
+        .modal-box .modal-content { background: #f8f9fa; padding: 15px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; max-height: 40vh; overflow-y: auto; }
+
+        .filter-icon { cursor: pointer; font-size: 11px; color: #3498db; margin-left: 2px; }
+        .filter-dropdown { display: none; position: absolute; top: 100%; left: 0; background: white; border: 1px solid #ccc; border-radius: 4px; padding: 8px; z-index: 9999; min-width: 180px; max-height: 200px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .filter-dropdown label { display: block; font-size: 12px; padding: 2px 0; font-weight: 400; color: #333; }
+        .filter-dropdown label input[type="checkbox"] { margin-right: 6px; }
+
+        @media (max-width: 640px) {
+            body { padding-bottom: 180px; }
+            .fixed-new-row { flex-wrap: wrap; min-height: auto; padding: 8px; }
+            .fixed-new-row input { min-width: 60px; height: 28px; font-size: 12px; }
+            .fixed-new-row .f-date { flex: 0 0 80px; }
+            .fixed-new-row .f-pishidate { flex: 0 0 80px; }
+            .fixed-pagination { font-size: 11px; }
+            .container { padding: 12px; }
+            .toast-container { top: 75px; right: 10px; max-width: calc(100% - 20px); }
+            .toast { font-size: 13px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <div class="top-bar">
+        <h2>{{ page_title or '📝 签批台账' }}</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div class="batch-actions">
+                <span class="selected-info" id="selectedInfo" style="display:none;">已选 <strong id="selectedCount">0</strong> 条</span>
+                <button class="btn btn-danger btn-sm" id="batchDeleteBtn" style="display:none;" onclick="batchDelete()">🗑️ 批量删除</button>
+                <span style="color:#888;font-size:13px;">共 {{ total_count }} 条记录</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="msgSuccess" class="msg msg-success"></div>
+    <div id="msgError" class="msg msg-error"></div>
+
+    <div class="search-box">
+        <form method="GET" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; width:100%;">
+            <input type="text" name="q" placeholder="搜索文号/来文机关/签批内容..." value="{{ query or '' }}">
+            <button type="submit" class="btn btn-primary">🔍 搜索</button>
+            <a href="{{ url_for('lingdao.index') if sign_type == 'paper' else url_for('lingdao.electronic') }}" class="btn btn-outline">📋 全部</a>
+            <button type="button" class="btn btn-outline" id="filterToggleBtn" onclick="toggleFilter()">🔽 列筛选</button>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-checkbox"><input type="checkbox" id="selectAll" onchange="toggleAllCheckboxes()"></th>
+                    {% if sign_type == 'paper' %}
+                    <th class="col-xuhao">序号</th>
+                    {% endif %}
+                    <th class="col-filetime">文件时间</th>
+                    <th class="col-laiwen">
+                        来文机关
+                        <span class="filter-icon" id="filterIcon_laiwen" style="display:none;" onclick="showFilterDropdown('laiwen')">▼</span>
+                        <div class="filter-dropdown" id="filterDropdown_laiwen">
+                            <div><label><input type="checkbox" onchange="toggleAllFilterOptions('laiwen')"> 全选</label></div>
+                            <div id="filterOptions_laiwen"></div>
+                            <button class="btn btn-primary btn-sm" onclick="applyFilter('laiwen')">确定</button>
+                            <button class="btn btn-outline btn-sm" onclick="clearFilter('laiwen')">清空</button>
+                        </div>
+                    </th>
+                    <th class="col-wenhao">
+                        文号
+                        <span class="filter-icon" id="filterIcon_wenhao" style="display:none;" onclick="showFilterDropdown('wenhao')">▼</span>
+                        <div class="filter-dropdown" id="filterDropdown_wenhao">
+                            <div><label><input type="checkbox" onchange="toggleAllFilterOptions('wenhao')"> 全选</label></div>
+                            <div id="filterOptions_wenhao"></div>
+                            <button class="btn btn-primary btn-sm" onclick="applyFilter('wenhao')">确定</button>
+                            <button class="btn btn-outline btn-sm" onclick="clearFilter('wenhao')">清空</button>
+                        </div>
+                    </th>
+                    <th class="col-content">
+                        文件内容
+                        <span class="filter-icon" id="filterIcon_content" style="display:none;" onclick="showFilterDropdown('content')">▼</span>
+                        <div class="filter-dropdown" id="filterDropdown_content">
+                            <div><label><input type="checkbox" onchange="toggleAllFilterOptions('content')"> 全选</label></div>
+                            <div id="filterOptions_content"></div>
+                            <button class="btn btn-primary btn-sm" onclick="applyFilter('content')">确定</button>
+                            <button class="btn btn-outline btn-sm" onclick="clearFilter('content')">清空</button>
+                        </div>
+                    </th>
+                    <th class="col-pishi">
+                        领导签批
+                        <span class="filter-icon" id="filterIcon_pishi" style="display:none;" onclick="showFilterDropdown('pishi')">▼</span>
+                        <div class="filter-dropdown" id="filterDropdown_pishi">
+                            <div><label><input type="checkbox" onchange="toggleAllFilterOptions('pishi')"> 全选</label></div>
+                            <div id="filterOptions_pishi"></div>
+                            <button class="btn btn-primary btn-sm" onclick="applyFilter('pishi')">确定</button>
+                            <button class="btn btn-outline btn-sm" onclick="clearFilter('pishi')">清空</button>
+                        </div>
+                    </th>
+                    <th class="col-pishidate">签批日期</th>
+                    <th class="col-track">跟踪状态</th>
+                    <th class="col-actions">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td class="col-checkbox"><input type="checkbox" class="row-checkbox" data-id="{{ row.id }}" onchange="updateBatchUI()"></td>
+                    {% if sign_type == 'paper' %}
+                    <td class="col-xuhao">{{ row.xuhao or '' }}</td>
+                    {% endif %}
+                    <td class="col-filetime">{{ row.file_time or '' }}</td>
+                    <td class="col-laiwen">{{ row.laiwen_jiguan or '' }}</td>
+                    <td class="col-wenhao"><strong>{{ row.wenhao or '' }}</strong></td>
+                    <td class="col-content clickable-cell" onclick="showModal('文件内容', '{{ row.file_content|replace("'","\\'")|replace('"','\\"') }}')" title="单击查看完整内容"><div class="cell-inner">{{ row.file_content or '' }}</div></td>
+                    <td class="col-pishi clickable-cell" onclick="showModal('领导签批', '{{ row.lingdao_pishi|replace("'","\\'")|replace('"','\\"') }}')" title="单击查看完整内容"><div class="cell-inner">{{ row.lingdao_pishi or '' }}</div></td>
+                    <td class="col-pishidate">{{ row.pishi_date or '' }}</td>
+                    <td class="col-track">
+                        {% if row.gongwen_id %}
+                            <span class="track-badge tracked">✅ 已跟踪</span>
+                        {% else %}
+                            <span class="track-badge untracked">⏸️ 未跟踪</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-actions">
+                        <a href="{{ url_for('lingdao.edit', id=row.id) }}" class="btn btn-primary btn-sm" title="编辑">✏️</a>
+                        {% if row.gongwen_id %}
+                            <button class="btn btn-success btn-sm" onclick="untrackRecord({{ row.id }})" title="撤销跟踪">🔗 已跟踪</button>
+                        {% else %}
+                            <button class="btn btn-warning btn-sm" onclick="trackRecord({{ row.id }})" title="跟踪到公文追踪台账">📌 跟踪</button>
+                        {% endif %}
+                        <button class="btn btn-danger btn-sm" onclick="deleteRecord({{ row.id }})" title="删除">🗑️</button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="{% if sign_type == 'paper' %}10{% else %}9{% endif %}" class="empty">暂无数据</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== 固定底部栏 ===== -->
+<div class="fixed-bottom-bar">
+    <div class="fixed-new-row" id="fixedNewRow">
+        {% if sign_type == 'paper' %}
+        <span class="f-xuhao" id="fixedXuhao">{{ next_xuhao }}</span>
+        {% endif %}
+        <input class="f-date" type="date" id="fixedFileTime" value="{{ today }}">
+        <div class="f-unit">
+            <div class="smart-wrapper" id="lingdaoUnitWrapper">
+                <input type="text" id="fixedUnitInput" placeholder="来文机关" autocomplete="off" value="">
+                <div class="dropdown-list" id="lingdaoUnitDropdown"></div>
+            </div>
+        </div>
+        <input class="f-wenhao" type="text" id="fixedWenhao" placeholder="文号">
+        <input class="f-content" type="text" id="fixedContent" placeholder="文件内容">
+        <input class="f-pishi" type="text" id="fixedPishi" placeholder="领导签批">
+        <input class="f-pishidate" type="date" id="fixedPishiDate" value="{{ today }}">
+        <input type="hidden" id="fixedSignType" value="{{ sign_type }}">
+        <button class="btn-add-row f-save" id="fixedSaveBtn" onclick="saveFixedNewRow()">保存</button>
+    </div>
+
+    <div class="fixed-pagination">
+        <div class="page-info">共 <strong>{{ total_count }}</strong> 条，第 <strong>{{ page }}/{{ total_pages }}</strong> 页</div>
+        <div>
+            <span style="color:#888;font-size:12px;margin-right:6px;">每页</span>
+            <select class="page-size-select" id="pageSizeSelect" onchange="changePageSize()">
+                <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+                <option value="20" {% if per_page == 20 %}selected{% endif %}>20</option>
+                <option value="30" {% if per_page == 30 %}selected{% endif %}>30</option>
+                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+            </select>
+            <span style="color:#888;font-size:12px;margin-left:4px;">条</span>
+        </div>
+        <div class="page-btns">
+            <button class="page-btn" onclick="goToPage(1)" {% if page <= 1 %}disabled{% endif %}>首页</button>
+            <button class="page-btn" onclick="goToPage({{ page - 1 }})" {% if page <= 1 %}disabled{% endif %}>上一页</button>
+            {% for p in page_range %}
+                <button class="page-btn {% if p == page %}active{% endif %}" onclick="goToPage({{ p }})">{{ p }}</button>
+            {% endfor %}
+            <button class="page-btn" onclick="goToPage({{ page + 1 }})" {% if page >= total_pages %}disabled{% endif %}>下一页</button>
+            <button class="page-btn" onclick="goToPage({{ total_pages }})" {% if page >= total_pages %}disabled{% endif %}>末页</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 批量删除确认弹窗 ===== -->
+<div class="modal-overlay" id="batchConfirmModal" onclick="if(event.target===this)closeBatchConfirm()">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeBatchConfirm()">×</button>
+        <h3>⚠️ 确认批量删除</h3>
+        <p style="color:#888;font-size:14px;">以下 <strong id="confirmCount">0</strong> 条记录将被删除：</p>
+        <div id="confirmList" style="background:#f8f9fa;padding:12px;border-radius:6px;max-height:200px;overflow-y:auto;font-size:13px;margin:10px 0;"></div>
+        <p style="color:#e74c3c;font-size:13px;">⚠️ 此操作不可恢复，关联的公文也将被删除。</p>
+        <div style="margin-top:15px;display:flex;gap:10px;">
+            <button class="btn btn-danger" onclick="confirmBatchDelete()">确认删除</button>
+            <button class="btn btn-outline" onclick="closeBatchConfirm()">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 内容弹窗 ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <h3 id="modalTitle">标题</h3>
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+</div>
+
+<!-- ===== Toast容器 ===== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===== 数据 =====
+var unitData = {{ units|tojson }};
+var signType = '{{ sign_type }}';
+
+// ===== 分页 =====
+function goToPage(p) {
+    var url = new URL(window.location.href);
+    url.searchParams.set('page', p);
+    window.location.href = url.toString();
+}
+function changePageSize() {
+    var size = document.getElementById('pageSizeSelect').value;
+    var url = new URL(window.location.href);
+    url.searchParams.set('per_page', size);
+    url.searchParams.set('page', 1);
+    window.location.href = url.toString();
+}
+
+// ===== Toast =====
+function showToast(message, type) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'info');
+    toast.innerHTML = message + '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+    container.appendChild(toast);
+    var duration = (type === 'error') ? 5000 : (type === 'warning' ? 4000 : 3000);
+    setTimeout(function() {
+        toast.classList.add('out');
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 500);
+    }, duration);
+}
+
+// ===== 弹窗 =====
+function showModal(title, content) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalContent').textContent = content || '（空）';
+    document.getElementById('modalOverlay').classList.add('active');
+}
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+
+// ===== 跟踪/撤销 =====
+function trackRecord(id) {
+    if (!confirm('确定要将此条记录跟踪到公文追踪台账吗？')) return;
+    var btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳';
+    fetch('/lingdao/track/' + id, { method: 'POST' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                setTimeout(function() { window.location.reload(); }, 600);
+            } else {
+                showToast('❌ ' + data.message, 'error');
+                btn.textContent = '📌 跟踪';
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.textContent = '📌 跟踪';
+            showToast('❌ 请求失败: ' + err.message, 'error');
+        });
+}
+function untrackRecord(id) {
+    if (!confirm('确定要撤销此条记录的跟踪吗？对应的公文将被删除。')) return;
+    var btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳';
+    fetch('/lingdao/untrack/' + id, { method: 'POST' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                setTimeout(function() { window.location.reload(); }, 600);
+            } else {
+                showToast('❌ ' + data.message, 'error');
+                btn.textContent = '🔗 已跟踪';
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.textContent = '🔗 已跟踪';
+            showToast('❌ 请求失败: ' + err.message, 'error');
+        });
+}
+
+// ===== 单条删除 =====
+function deleteRecord(id) {
+    if (!confirm('确定要删除该签批记录吗？关联的公文也将被删除。')) return;
+    var btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳';
+    fetch('/lingdao/delete/' + id, { method: 'GET' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                setTimeout(function() { window.location.reload(); }, 600);
+            } else {
+                showToast('❌ ' + data.message, 'error');
+                btn.textContent = '🗑️';
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.textContent = '🗑️';
+            showToast('❌ 请求失败: ' + err.message, 'error');
+        });
+}
+
+// ===== 批量删除 =====
+function toggleAllCheckboxes() {
+    var checked = document.getElementById('selectAll').checked;
+    document.querySelectorAll('.row-checkbox').forEach(function(cb) { cb.checked = checked; });
+    updateBatchUI();
+}
+function updateBatchUI() {
+    var checked = document.querySelectorAll('.row-checkbox:checked');
+    var count = checked.length;
+    var info = document.getElementById('selectedInfo');
+    var btn = document.getElementById('batchDeleteBtn');
+    if (count > 0) {
+        info.style.display = 'inline';
+        document.getElementById('selectedCount').textContent = count;
+        btn.style.display = 'inline-block';
+    } else {
+        info.style.display = 'none';
+        btn.style.display = 'none';
+    }
+}
+function batchDelete() {
+    var checked = document.querySelectorAll('.row-checkbox:checked');
+    var ids = [], details = [];
+    checked.forEach(function(cb) {
+        var row = cb.closest('tr');
+        var cells = row.querySelectorAll('td');
+        var offset = signType === 'paper' ? 2 : 1;
+        var laiwen = cells[offset] ? cells[offset].textContent.trim() : '未知';
+        var wenhao = cells[offset+1] ? cells[offset+1].textContent.trim() : '无文号';
+        details.push(laiwen + ' - ' + wenhao);
+        ids.push(parseInt(cb.dataset.id));
+    });
+    if (ids.length === 0) { showToast('⚠️ 请先选择要删除的记录', 'warning'); return; }
+    document.getElementById('confirmCount').textContent = ids.length;
+    var listHtml = '';
+    details.forEach(function(item, idx) {
+        listHtml += '<div style="padding:3px 0;border-bottom:1px solid #eee;">' + (idx+1) + '. ' + item + '</div>';
+    });
+    document.getElementById('confirmList').innerHTML = listHtml;
+    document.getElementById('batchConfirmModal').classList.add('active');
+    window._batchDeleteIds = ids;
+}
+function closeBatchConfirm() {
+    document.getElementById('batchConfirmModal').classList.remove('active');
+}
+function confirmBatchDelete() {
+    var ids = window._batchDeleteIds || [];
+    if (ids.length === 0) return;
+    closeBatchConfirm();
+    fetch('/lingdao/batch_delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: ids })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.success) {
+            showToast('✅ ' + data.message, 'success');
+            setTimeout(function() { window.location.reload(); }, 600);
+        } else {
+            showToast('❌ ' + data.message, 'error');
+        }
+    })
+    .catch(function(err) {
+        showToast('❌ 请求失败: ' + err.message, 'error');
+    });
+}
+
+// ===== 来文机关智能下拉 =====
+function initLingdaoUnitSelect() {
+    var input = document.getElementById('fixedUnitInput');
+    var dropdown = document.getElementById('lingdaoUnitDropdown');
+    var allData = unitData || [];
+    var filteredData = allData;
+    var selectedIndex = -1;
+
+    function filterData() {
+        var query = input.value.trim().toLowerCase();
+        if (!query) { filteredData = allData; }
+        else { filteredData = allData.filter(function(item) { return item.toLowerCase().includes(query); }); }
+        selectedIndex = -1;
+        renderDropdown();
+    }
+
+    function renderDropdown() {
+        dropdown.innerHTML = '';
+        if (filteredData.length === 0) {
+            var div = document.createElement('div');
+            div.className = 'no-result';
+            div.textContent = '没有匹配项，可直接输入';
+            dropdown.appendChild(div);
+        } else {
+            filteredData.forEach(function(item, index) {
+                var div = document.createElement('div');
+                div.className = 'item';
+                div.textContent = item;
+                div.dataset.index = index;
+                div.addEventListener('mousedown', function(e) { e.preventDefault(); selectItem(item); });
+                div.addEventListener('mouseenter', function() { selectedIndex = index; highlightItem(); });
+                dropdown.appendChild(div);
+            });
+        }
+        highlightItem();
+    }
+
+    function highlightItem() {
+        var items = dropdown.querySelectorAll('.item');
+        items.forEach(function(el, idx) {
+            el.classList.toggle('selected', idx === selectedIndex);
+            if (idx === selectedIndex) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    function selectItem(item) {
+        input.value = item;
+        filterData();
+        hideDropdown();
+        // ✅ 原来这里 dispatchEvent 会触发 input 事件，导致下拉重新弹出，已删除
+    }
+
+    function showDropdown() { dropdown.classList.add('show'); renderDropdown(); }
+    function hideDropdown() { dropdown.classList.remove('show'); }
+
+    input.addEventListener('input', function() { filterData(); showDropdown(); });
+    input.addEventListener('focus', function() { filterData(); showDropdown(); });
+    input.addEventListener('blur', function() { setTimeout(hideDropdown, 200); });
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (selectedIndex >= 0 && selectedIndex < filteredData.length) { selectItem(filteredData[selectedIndex]); }
+            hideDropdown();
+        } else if (e.key === 'ArrowDown') { e.preventDefault(); selectedIndex = Math.min(selectedIndex + 1, filteredData.length - 1); highlightItem(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); selectedIndex = Math.max(selectedIndex - 1, -1); highlightItem(); }
+        else if (e.key === 'Escape') { hideDropdown(); }
+    });
+    document.addEventListener('click', function(e) {
+        var wrapper = document.getElementById('lingdaoUnitWrapper');
+        if (wrapper && !wrapper.contains(e.target)) hideDropdown();
+    });
+    filterData();
+}
+
+// ===== 底部新增行保存 =====
+function saveFixedNewRow() {
+    var btn = document.getElementById('fixedSaveBtn');
+    var wenhao = document.getElementById('fixedWenhao').value.trim();
+    var signType = document.getElementById('fixedSignType').value;
+
+    if (!wenhao) {
+        doSaveFixedNewRow(signType, null);
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ 检查中...';
+
+    fetch('/lingdao/check_wenhao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wenhao: wenhao, current_type: signType })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        btn.disabled = false;
+        btn.innerHTML = '保存';
+
+        if (data.matched) {
+            doSaveFixedNewRow(signType, null);
+        } else {
+            var targetName = data.target_page === 'electronic' ? '电子签批台账' : '领导签批台账';
+            var confirmMsg = data.message + '\n\n点击「是」自动添加到' + targetName + '\n点击「否」强制添加到当前台账';
+            if (confirm(confirmMsg)) {
+                var targetSignType = data.target_page;
+                doSaveFixedNewRow(targetSignType, function(savedId) {
+                    var targetUrl = targetSignType === 'electronic' ? '/lingdao/electronic' : '/lingdao';
+                    window.location.href = targetUrl;
+                });
+            } else {
+                doSaveFixedNewRow(signType, null);
+            }
+        }
+    })
+    .catch(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = '保存';
+        showToast('❌ 检查文号失败: ' + err.message, 'error');
+    });
+}
+
+function doSaveFixedNewRow(signType, callback) {
+    var btn = document.getElementById('fixedSaveBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner"></span>';
+
+    var data = {
+        file_time: document.getElementById('fixedFileTime').value,
+        laiwen_jiguan: document.getElementById('fixedUnitInput').value.trim(),
+        wenhao: document.getElementById('fixedWenhao').value.trim(),
+        file_content: document.getElementById('fixedContent').value.trim(),
+        lingdao_pishi: document.getElementById('fixedPishi').value.trim(),
+        pishi_date: document.getElementById('fixedPishiDate').value,
+        sign_type: signType
+    };
+    if (signType === 'paper') {
+        data.xuhao = document.getElementById('fixedXuhao') ? document.getElementById('fixedXuhao').textContent : '';
+    }
+
+    fetch('/lingdao/add_ajax', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        btn.disabled = false;
+        btn.innerHTML = '保存';
+        if (data.success) {
+            showToast('✅ ' + data.message, 'success');
+            if (typeof callback === 'function') {
+                callback(data.id);
+            } else {
+                setTimeout(function() { window.location.reload(); }, 600);
+            }
+        } else {
+            showToast('❌ ' + data.message, 'error');
+        }
+    })
+    .catch(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = '保存';
+        showToast('❌ 请求失败: ' + err.message, 'error');
+    });
+}
+
+// ===== 列筛选 =====
+var filterActive = false;
+function toggleFilter() {
+    filterActive = !filterActive;
+    var btn = document.getElementById('filterToggleBtn');
+    if (filterActive) {
+        btn.textContent = '🔽 关闭筛选';
+        btn.style.borderColor = '#f39c12';
+        btn.style.color = '#f39c12';
+        loadFilterOptions();
+        document.querySelectorAll('.filter-icon').forEach(function(el) { el.style.display = 'inline'; });
+    } else {
+        btn.textContent = '🔽 筛选';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+        document.querySelectorAll('.filter-icon').forEach(function(el) { el.style.display = 'none'; });
+        var url = new URL(window.location.href);
+        ['filter_laiwen', 'filter_wenhao', 'filter_content', 'filter_pishi'].forEach(function(key) {
+            url.searchParams.delete(key);
+        });
+        window.location.href = url.toString();
+    }
+}
+function loadFilterOptions() {
+    var fields = ['laiwen', 'wenhao', 'content', 'pishi'];
+    var rows = document.querySelectorAll('tbody tr');
+    if (rows.length === 0 || (rows.length === 1 && rows[0].querySelector('.empty'))) return;
+    var colIndex = { 'laiwen': 3, 'wenhao': 4, 'content': 5, 'pishi': 6 };
+    if (signType === 'paper') { colIndex = { 'laiwen': 4, 'wenhao': 5, 'content': 6, 'pishi': 7 }; }
+    fields.forEach(function(field) {
+        var values = new Set();
+        rows.forEach(function(row) {
+            var cells = row.querySelectorAll('td');
+            if (cells.length > colIndex[field]) {
+                var val = cells[colIndex[field]].textContent.trim();
+                if (val) values.add(val);
+            }
+        });
+        var container = document.getElementById('filterOptions_' + field);
+        if (!container) return;
+        container.innerHTML = '';
+        var sorted = Array.from(values).sort();
+        sorted.forEach(function(val) {
+            var label = document.createElement('label');
+            label.style.display = 'block';
+            label.style.fontSize = '12px';
+            label.style.padding = '2px 0';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = val;
+            cb.className = 'filter-option-' + field;
+            var urlParams = new URLSearchParams(window.location.search);
+            var currentFilter = urlParams.get('filter_' + field);
+            if (currentFilter && currentFilter === val) cb.checked = true;
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(' ' + val));
+            container.appendChild(label);
+        });
+    });
+}
+function toggleAllFilterOptions(field) {
+    var container = document.getElementById('filterOptions_' + field);
+    if (!container) return;
+    var cbs = container.querySelectorAll('input[type="checkbox"]');
+    var allChecked = true;
+    cbs.forEach(function(cb) { if (!cb.checked) allChecked = false; });
+    cbs.forEach(function(cb) { cb.checked = !allChecked; });
+}
+function showFilterDropdown(field) {
+    var dropdown = document.getElementById('filterDropdown_' + field);
+    if (!dropdown) return;
+    var isShowing = dropdown.style.display === 'block';
+    document.querySelectorAll('.filter-dropdown').forEach(function(el) { el.style.display = 'none'; });
+    if (isShowing) { dropdown.style.display = 'none'; } else { dropdown.style.display = 'block'; }
+}
+function applyFilter(field) {
+    var container = document.getElementById('filterOptions_' + field);
+    if (!container) return;
+    var cbs = container.querySelectorAll('input[type="checkbox"]:checked');
+    var values = [];
+    cbs.forEach(function(cb) { values.push(cb.value); });
+    var dropdown = document.getElementById('filterDropdown_' + field);
+    if (dropdown) dropdown.style.display = 'none';
+
+    var url = new URL(window.location.href);
+    if (values.length === 0) { url.searchParams.delete('filter_' + field); }
+    else { url.searchParams.set('filter_' + field, values[0]); }
+    url.searchParams.set('page', 1);
+    window.location.href = url.toString();
+}
+function clearFilter(field) {
+    var dropdown = document.getElementById('filterDropdown_' + field);
+    if (dropdown) dropdown.style.display = 'none';
+    var url = new URL(window.location.href);
+    url.searchParams.delete('filter_' + field);
+    url.searchParams.set('page', 1);
+    window.location.href = url.toString();
+}
+document.addEventListener('click', function(e) {
+    document.querySelectorAll('.filter-dropdown').forEach(function(el) {
+        var parentTh = el.closest('th');
+        if (parentTh && !parentTh.contains(e.target)) { el.style.display = 'none'; }
+    });
+});
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', function() {
+    var today = '{{ today }}';
+    document.getElementById('fixedFileTime').value = today;
+    document.getElementById('fixedPishiDate').value = today;
+    initLingdaoUnitSelect();
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var prefillWenhao = urlParams.get('prefill_wenhao');
+    var prefillUnit = urlParams.get('prefill_unit');
+    var prefillContent = urlParams.get('prefill_content');
+    var prefillPishi = urlParams.get('prefill_pishi');
+
+    if (prefillWenhao) document.getElementById('fixedWenhao').value = prefillWenhao;
+    if (prefillUnit) document.getElementById('fixedUnitInput').value = prefillUnit;
+    if (prefillContent) document.getElementById('fixedContent').value = prefillContent;
+    if (prefillPishi) document.getElementById('fixedPishi').value = prefillPishi;
+
+    if (prefillWenhao) document.getElementById('fixedContent').focus();
+
+    if (window.history && window.history.replaceState) {
+        var cleanUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+    }
+
+    var hasFilter = false;
+    ['filter_laiwen', 'filter_wenhao', 'filter_content', 'filter_pishi'].forEach(function(key) {
+        if (urlParams.get(key)) hasFilter = true;
+    });
+    if (hasFilter) {
+        filterActive = true;
+        var btn = document.getElementById('filterToggleBtn');
+        btn.textContent = '🔽 关闭筛选';
+        btn.style.borderColor = '#f39c12';
+        btn.style.color = '#f39c12';
+        document.querySelectorAll('.filter-icon').forEach(function(el) { el.style.display = 'inline'; });
+        setTimeout(loadFilterOptions, 100);
+    }
+});
+</script>
+</body>
+</html>

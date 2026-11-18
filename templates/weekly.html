@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>周总结 - 公文督办系统</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f2f5; padding: 20px; margin: 0; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .page-title { color: #2c3e50; font-size: 22px; font-weight: 700; margin: 0; }
+
+        .week-nav { display: flex; align-items: center; gap: 10px; background: white; padding: 8px 14px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .week-nav a, .week-nav button { text-decoration: none; color: #1e6fa5; font-weight: 600; border: none; background: none; cursor: pointer; font-size: 14px; padding: 4px 8px; border-radius: 6px; }
+        .week-nav a:hover, .week-nav button:hover { background: #eef5fb; }
+        .week-nav .wk-label { font-weight: 700; color: #2c3e50; font-size: 15px; }
+        .week-nav select { border: 1px solid #d7dde5; border-radius: 6px; padding: 4px 8px; font-size: 13px; color: #2c3e50; max-width: 240px; }
+        .live-tag { display: inline-block; background: #fff3cd; color: #856404; font-size: 12px; padding: 2px 10px; border-radius: 12px; font-weight: 600; }
+
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; border-radius: 10px; padding: 18px 20px 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); text-align: center; border-left: 4px solid #3498db; }
+        .stat-card .number { font-size: 28px; font-weight: 700; color: #2c3e50; line-height: 1.2; }
+        .stat-card .label { font-size: 13px; color: #888; margin-top: 4px; }
+        .stat-card .sub { font-size: 12px; color: #aaa; margin-top: 2px; }
+        .stat-card.color-green { border-left-color: #27ae60; }
+        .stat-card.color-orange { border-left-color: #f39c12; }
+        .stat-card.color-purple { border-left-color: #8e44ad; }
+        .stat-card.color-teal { border-left-color: #16a085; }
+
+        .panel { background: white; border-radius: 10px; padding: 20px 22px 22px 22px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .panel-title { font-size: 16px; font-weight: 600; color: #2c3e50; margin: 0 0 14px 0; padding-bottom: 10px; border-bottom: 2px solid #eef1f5; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .panel-title .badge { font-size: 12px; font-weight: 400; color: #888; }
+
+        .ai-box { line-height: 1.9; color: #34495e; font-size: 14.5px; white-space: pre-wrap; }
+        .ai-status { font-size: 13px; padding: 6px 14px; border-radius: 6px; display: inline-block; }
+        .ai-status.pending { background: #eaf4fd; color: #1e6fa5; }
+        .ai-status.none { background: #f4f6f8; color: #888; }
+        .ai-status.failed { background: #fdecea; color: #c0392b; }
+        .btn { border: none; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .btn-primary { background: #1e6fa5; color: white; }
+        .btn-primary:hover { background: #175a87; }
+        .btn-primary:disabled { background: #9db8cc; cursor: not-allowed; }
+        .ai-meta { font-size: 12px; color: #999; margin-top: 10px; }
+
+        table.dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.dt th { text-align: left; padding: 6px 6px 8px 6px; color: #888; font-weight: 500; font-size: 12px; border-bottom: 1px solid #eee; white-space: nowrap; }
+        table.dt td { padding: 8px 6px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; color: #444; }
+        table.dt tr:hover td { background: #f8f9fa; }
+        .ellipsis { max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .channel-tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; }
+        .channel-tag.paper { background: #eaf4fd; color: #1e6fa5; }
+        .channel-tag.elec { background: #e8f8f0; color: #1e8449; }
+        .status-tag { display: inline-block; font-size: 12px; padding: 1px 10px; border-radius: 10px; }
+        .status-tag.done { background: #e8f8f0; color: #1e8449; }
+        .status-tag.doing { background: #eaf4fd; color: #1e6fa5; }
+        .status-tag.problem { background: #fdecea; color: #c0392b; }
+        .status-tag.ignore { background: #f4f6f8; color: #888; }
+        .empty { text-align: center; color: #bbb; padding: 18px 0; font-size: 14px; }
+
+        @media (max-width: 640px) {
+            .ellipsis { max-width: 160px; }
+            .panel { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+<div class="container">
+    <div class="page-head">
+        <h1 class="page-title">📊 周总结</h1>
+        <div class="week-nav">
+            {% set prev_start = (rec.week_start | string) %}
+            <a href="{{ url_for('weekly.index') }}">最新</a>
+            <button id="btnPrev" title="上一周">◀ 上一周</button>
+            <span class="wk-label">{{ rec.week_start }} ~ {{ rec.week_end }}</span>
+            <button id="btnNext" title="下一周">下一周 ▶</button>
+            {% if is_live %}<span class="live-tag">本周 · 进行中</span>{% endif %}
+            <select id="weekSelect">
+                <option value="live" {% if is_live %}selected{% endif %}>本周（进行中）</option>
+                {% for w in weeks %}
+                <option value="{{ w.week_start }}" {% if w.week_start == rec.week_start and not is_live %}selected{% endif %}>
+                    {{ w.week_start }} ~ {{ w.week_end }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="card-grid">
+        <div class="stat-card">
+            <div class="number">{{ stats.gongwen_new or 0 }}</div>
+            <div class="label">📋 新增督办公文</div>
+        </div>
+        <div class="stat-card color-green">
+            <div class="number">{{ stats.gongwen_done or 0 }}</div>
+            <div class="label">✅ 本周办结</div>
+        </div>
+        <div class="stat-card color-teal">
+            <div class="number">{{ stats.sign_new or 0 }}</div>
+            <div class="label">✍️ 新增领导签批</div>
+            <div class="sub">纸质 {{ stats.sign_paper or 0 }} / 电子 {{ stats.sign_electronic or 0 }}</div>
+        </div>
+        <div class="stat-card color-purple">
+            <div class="number">{{ stats.audit_new or 0 }}</div>
+            <div class="label">🔍 新增审计项目</div>
+        </div>
+        <div class="stat-card color-orange">
+            <div class="number">{{ stats.meeting_new or 0 }}</div>
+            <div class="label">🗓️ 新增会议</div>
+        </div>
+    </div>
+
+    <!-- AI 综述 -->
+    <div class="panel">
+        <div class="panel-title">
+            🤖 AI 周综述
+            <span>
+                {% if not is_live %}
+                <button class="btn btn-primary" id="btnRegen" data-week="{{ rec.week_start }}">重新生成</button>
+                {% endif %}
+            </span>
+        </div>
+        {% if is_live %}
+            <div class="ai-status none">本周尚未结束，AI 综述将在下周一自动生成</div>
+        {% elif rec.ai_status == 'ok' %}
+            <div class="ai-box">{{ rec.ai_summary }}</div>
+            <div class="ai-meta">由 {{ rec.ai_model }} 生成 · 统计生成时间 {{ rec.generated_at }}</div>
+        {% elif rec.ai_status == 'pending' %}
+            <div class="ai-status pending" id="aiPending">AI 综述生成中，页面将自动刷新…</div>
+        {% elif rec.ai_status == 'failed' %}
+            <div class="ai-status failed">AI 综述生成失败（网络或模型不可用）。统计数据不受影响，可点击"重新生成"重试。</div>
+        {% else %}
+            <div class="ai-status none">未生成 AI 综述，可点击"重新生成"。</div>
+        {% endif %}
+    </div>
+
+    <!-- 新增督办明细 -->
+    <div class="panel">
+        <div class="panel-title">📋 本周新增督办 <span class="badge">共 {{ details.gongwen_new | length }} 条</span></div>
+        {% if details.gongwen_new %}
+        <table class="dt">
+            <tr><th>序号</th><th>来文机关</th><th>文号</th><th>内容摘要</th><th>责任部门</th><th>状态</th></tr>
+            {% for d in details.gongwen_new %}
+            <tr>
+                <td>{{ d.xuhao or '-' }}</td>
+                <td>{{ d.jiguan }}</td>
+                <td>{{ d.wenhao }}</td>
+                <td class="ellipsis" title="{{ d.content }}">{{ d.content }}</td>
+                <td>{{ d.dept }}</td>
+                <td>
+                    {% if d.status == '已办结' %}<span class="status-tag done">已办结</span>
+                    {% elif d.status == '存在问题' %}<span class="status-tag problem">存在问题</span>
+                    {% elif d.status == '忽略' %}<span class="status-tag ignore">忽略</span>
+                    {% else %}<span class="status-tag doing">{{ d.status or '推进中' }}</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<div class="empty">本周无新增督办公文</div>{% endif %}
+    </div>
+
+    <!-- 本周办结明细 -->
+    <div class="panel">
+        <div class="panel-title">✅ 本周办结 <span class="badge">共 {{ details.gongwen_done | length }} 条</span></div>
+        {% if details.gongwen_done %}
+        <table class="dt">
+            <tr><th>事项</th><th>办结时间</th></tr>
+            {% for d in details.gongwen_done %}
+            <tr>
+                <td class="ellipsis" title="{{ d.desc }}">{{ d.desc }}</td>
+                <td>{{ d.time }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<div class="empty">本周无办结记录</div>{% endif %}
+    </div>
+
+    <!-- 新增签批明细 -->
+    <div class="panel">
+        <div class="panel-title">✍️ 本周新增领导签批 <span class="badge">共 {{ details.sign | length }} 条</span></div>
+        {% if details.sign %}
+        <table class="dt">
+            <tr><th>渠道</th><th>序号</th><th>来文机关</th><th>文号</th><th>内容摘要</th></tr>
+            {% for d in details.sign %}
+            <tr>
+                <td>{% if d.channel == '纸质' %}<span class="channel-tag paper">纸质</span>{% else %}<span class="channel-tag elec">电子</span>{% endif %}</td>
+                <td>{{ d.xuhao or '-' }}</td>
+                <td>{{ d.jiguan }}</td>
+                <td>{{ d.wenhao }}</td>
+                <td class="ellipsis" title="{{ d.content }}">{{ d.content }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<div class="empty">本周无新增签批</div>{% endif %}
+    </div>
+
+    <!-- 新增审计明细 -->
+    <div class="panel">
+        <div class="panel-title">🔍 本周新增审计项目 <span class="badge">共 {{ details.audit | length }} 项</span></div>
+        {% if details.audit %}
+        <table class="dt">
+            <tr><th>序号</th><th>项目名称</th><th>申报单位</th><th>金额（元）</th></tr>
+            {% for d in details.audit %}
+            <tr>
+                <td>{{ d.xuhao or '-' }}</td>
+                <td class="ellipsis" title="{{ d.project }}">{{ d.project }}</td>
+                <td>{{ d.apply_unit }}</td>
+                <td>{{ '{:,.2f}'.format(d.amount) if d.amount is not none else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<div class="empty">本周无新增审计项目</div>{% endif %}
+    </div>
+
+    <!-- 新增会议明细 -->
+    <div class="panel">
+        <div class="panel-title">🗓️ 本周新增会议 <span class="badge">共 {{ details.meeting | length }} 场</span></div>
+        {% if details.meeting %}
+        <table class="dt">
+            <tr><th>标题</th><th>时间</th><th>地点</th><th>参会人数</th></tr>
+            {% for d in details.meeting %}
+            <tr>
+                <td class="ellipsis" title="{{ d.title }}">{{ d.title }}</td>
+                <td>{{ d.time }}</td>
+                <td>{{ d.location }}</td>
+                <td>{{ d.members }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<div class="empty">本周无新增会议</div>{% endif %}
+    </div>
+
+</div>
+
+<script>
+    var WEEK = '{{ rec.week_start }}';
+    var IS_LIVE = {{ 'true' if is_live else 'false' }};
+
+    function weekShift(startStr, delta) {
+        var d = new Date(startStr + 'T00:00:00');
+        d.setDate(d.getDate() + delta * 7);
+        var y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + dd;
+    }
+    document.getElementById('btnPrev').addEventListener('click', function () {
+        window.location.href = '/weekly?week=' + weekShift(WEEK, -1);
+    });
+    document.getElementById('btnNext').addEventListener('click', function () {
+        var next = weekShift(WEEK, 1);
+        var today = new Date();
+        if (next > today.toISOString().slice(0, 10)) { alert('下一周尚未开始'); return; }
+        window.location.href = '/weekly?week=' + (next === weekShift(new Date().toISOString().slice(0,10), 0) ? 'live' : next);
+    });
+    document.getElementById('weekSelect').addEventListener('change', function () {
+        window.location.href = '/weekly?week=' + this.value;
+    });
+
+    {% if not is_live and rec.ai_status == 'pending' %}
+    var polls = 0;
+    var timer = setInterval(function () {
+        polls++;
+        fetch('/weekly/api/ai?week=' + WEEK).then(function (r) { return r.json(); }).then(function (j) {
+            if (j.ai_status === 'ok' || j.ai_status === 'failed' || polls > 40) {
+                clearInterval(timer);
+                window.location.reload();
+            }
+        }).catch(function () {});
+    }, 5000);
+    {% endif %}
+
+    var regen = document.getElementById('btnRegen');
+    if (regen) {
+        regen.addEventListener('click', function () {
+            if (!confirm('将重新统计本周数据并调用 AI 生成综述，确认继续？')) return;
+            regen.disabled = true;
+            regen.textContent = '生成中…';
+            var fd = new FormData();
+            fd.append('week', regen.dataset.week);
+            fetch('/weekly/regen', { method: 'POST', body: fd })
+                .then(function () { window.location.href = '/weekly?week=' + regen.dataset.week; })
+                .catch(function () { regen.disabled = false; regen.textContent = '重新生成'; });
+        });
+    }
+</script>
+</body>
+</html>

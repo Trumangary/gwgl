@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>管理IP白名单</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .header h2 { color: #2c3e50; margin: 0; border-bottom: 3px solid #3498db; padding-bottom: 10px; flex: 1; }
+        .header .back-link { color: #3498db; text-decoration: none; font-size: 14px; white-space: nowrap; margin-right: 20px; }
+        .header .back-link:hover { text-decoration: underline; }
+        .btn { display: inline-block; padding: 8px 20px; background: #3498db; color: white; text-decoration: none; border-radius: 5px; border: none; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .item-list { margin: 20px 0; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; border-bottom: 1px solid #eee; gap: 10px; }
+        .item-row:hover { background: #f8f9fa; }
+        .item-name { font-size: 16px; font-family: Consolas, monospace; white-space: nowrap; }
+        .item-remark { color: #5a6772; font-size: 13px; margin-left: 10px; }
+        .item-time { color: #b0b8c0; font-size: 11px; margin-left: 10px; white-space: nowrap; }
+        .item-main { display: flex; align-items: center; flex: 1; min-width: 0; flex-wrap: wrap; }
+        .remark-form { display: flex; align-items: center; gap: 4px; margin-left: auto; padding-right: 8px; }
+        .remark-form input {
+            width: 150px; padding: 3px 8px; border: 1px solid #dfe4ea; border-radius: 4px;
+            font-size: 12px; color: #2c3e50;
+        }
+        .remark-form input::placeholder { color: #b0b8c0; }
+        .remark-form input:focus { outline: none; border-color: #3498db; }
+        .btn-ghost { background: #eef2f7; color: #2c3e50; }
+        .btn-ghost:hover { background: #dbe3ec; }
+        .add-form { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+        .add-form input { flex: 1; padding: 8px 14px; border: 1px solid #ccc; border-radius: 4px; min-width: 160px; }
+        .add-form .hint { color: #888; font-size: 12px; width: 100%; }
+        .empty { color: #888; text-align: center; padding: 30px 0; }
+        .msg { padding: 10px 15px; border-radius: 4px; margin: 10px 0; white-space: pre-wrap; }
+        .msg-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .msg-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .msg-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .count-info { color: #888; font-size: 14px; margin-bottom: 10px; }
+        .tip { background: #fff8e6; border: 1px solid #ffe2a8; color: #856404; border-radius: 4px; padding: 8px 12px; font-size: 12px; margin: 10px 0; }
+        @media (max-width: 640px) { .container { padding: 15px; } .header { flex-direction: column; align-items: stretch; } .header .back-link { margin-right: 0; margin-bottom: 8px; } }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <div class="header">
+        <h2>🛡️ 管理IP白名单</h2>
+        <a href="{{ url_for('other.index') }}" class="back-link">← 返回系统管理</a>
+    </div>
+
+    <p class="count-info">共 {{ entries|length }} 个IP/网段　|　当前访问IP：<strong>{{ my_ip }}</strong></p>
+
+    {% if msg %}
+    <div class="msg msg-{{ msg_type }}">{{ msg }}</div>
+    {% endif %}
+
+    <div class="add-form">
+        <form method="POST" action="{{ url_for('manage.whitelist_add') }}" style="width:100%;">
+            <input type="text" name="ip" placeholder="输入IP或网段，多个用分号隔开" required>
+            <input type="text" name="remark" placeholder="备注（可选），如：办公室">
+            <button type="submit" class="btn btn-success">➕ 添加</button>
+            <span class="hint">💡 支持单个IP（如 192.168.1.100）和网段（如 192.168.1.0/24），多个用分号隔开；添加后立即生效</span>
+        </form>
+    </div>
+
+    <div class="tip">✏️ 每行右侧可直接填写/修改备注（如姓名、部门），点「💾 保存」生效；留空保存即清空备注。</div>
+
+    <div class="tip">⚠️ 删除白名单后该IP将立即无法访问本系统；当前访问所用IP受保护，不可删除。白名单清空后仅保留服务器本机（127.0.0.1），不再恢复初始名单。</div>
+
+    <div class="item-list">
+        {% if entries %}
+            {% for e in entries %}
+            <div class="item-row">
+                <div class="item-main">
+                    <span class="item-name">{{ e.ip }}</span>
+                    {% if e.remark %}<span class="item-remark">· {{ e.remark }}</span>{% endif %}
+                    <span class="item-time">{{ e.created_at or '' }}</span>
+                </div>
+                <form method="POST" action="{{ url_for('manage.whitelist_remark', entry_id=e.id) }}" class="remark-form">
+                    <input type="text" name="remark" value="{{ e.remark or '' }}" placeholder="备注：如办公室" maxlength="60" title="填写后点保存">
+                    <button type="submit" class="btn btn-ghost btn-sm">💾 保存</button>
+                </form>
+                <a href="{{ url_for('manage.whitelist_delete', entry_id=e.id) }}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('确定删除「{{ e.ip }}」吗？&#10;删除后该IP将立即无法访问本系统。')">🗑️ 删除</a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">白名单为空，请添加</div>
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>

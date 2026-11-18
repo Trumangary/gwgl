@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>首页 - 公文督办系统</title>
+    <!-- 使用国内 bootcdn 镜像，加载更快 -->
+    <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f2f5; padding: 20px; margin: 0; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .page-title { color: #2c3e50; font-size: 22px; font-weight: 700; margin: 0 0 20px 0; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px 20px 16px 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            text-align: center;
+            border-left: 4px solid #3498db;
+            transition: transform 0.2s;
+            cursor: default;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-card .number { font-size: 28px; font-weight: 700; color: #2c3e50; line-height: 1.2; }
+        .stat-card .label { font-size: 13px; color: #888; margin-top: 4px; }
+        .stat-card .icon { font-size: 20px; margin-right: 4px; }
+        .stat-card.color-blue { border-left-color: #3498db; }
+        .stat-card.color-green { border-left-color: #27ae60; }
+        .stat-card.color-orange { border-left-color: #f39c12; }
+        .stat-card.color-red { border-left-color: #e74c3c; }
+        .stat-card.color-purple { border-left-color: #8e44ad; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+        .panel { background: white; border-radius: 10px; padding: 20px 22px 22px 22px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .panel-title { font-size: 16px; font-weight: 600; color: #2c3e50; margin: 0 0 14px 0; padding-bottom: 10px; border-bottom: 2px solid #eef1f5; display: flex; justify-content: space-between; align-items: center; }
+        .panel-title .badge { font-size: 12px; font-weight: 400; color: #888; }
+        .chart-container { position: relative; height: 280px; width: 100%; }
+
+        .todo-section { margin-bottom: 16px; }
+        .todo-section:last-child { margin-bottom: 0; }
+        .todo-section .section-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; padding: 4px 12px; border-radius: 4px; display: inline-block; }
+        .todo-section .section-label.yellow { background: #fff3cd; color: #856404; }
+        .todo-section .section-label.red { background: #f8d7da; color: #721c24; }
+
+        .todo-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .todo-table th { text-align: left; padding: 6px 4px 8px 4px; color: #888; font-weight: 500; font-size: 12px; border-bottom: 1px solid #eee; }
+        .todo-table td { padding: 8px 4px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+        .todo-table tr { cursor: pointer; transition: background 0.15s; }
+        .todo-table tr:hover { background: #f8f9fa; }
+        .todo-table .wenhao { font-weight: 500; color: #2c3e50; }
+        .todo-table .jiguan { color: #555; }
+        .todo-table .days { display: inline-block; background: #fee; color: #c0392b; padding: 1px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .todo-empty { text-align: center; color: #bbb; padding: 20px 0; font-size: 14px; }
+
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } .card-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 640px) { .card-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .stat-card { padding: 14px 12px; } .stat-card .number { font-size: 22px; } .panel { padding: 14px 16px; } .todo-table { font-size: 12px; } .todo-table td, .todo-table th { padding: 4px 2px; } }
+    </style>
+</head>
+<body>
+    {% include 'navbar.html' %}
+
+    <div class="container">
+        <h2 class="page-title">📊 数据概览</h2>
+
+        <div class="card-grid">
+            <div class="stat-card color-blue">
+                <div class="number"><span class="icon">📝</span> {{ lingdao_count }}</div>
+                <div class="label">签批合计</div>
+            </div>
+            <div class="stat-card color-blue">
+                <div class="number"><span class="icon">📄</span> {{ paper_count }}</div>
+                <div class="label">领导签批</div>
+            </div>
+            <div class="stat-card color-purple">
+                <div class="number"><span class="icon">💻</span> {{ electronic_count }}</div>
+                <div class="label">电子签批</div>
+            </div>
+            <div class="stat-card color-blue">
+                <div class="number"><span class="icon">📋</span> {{ gongwen_total }}</div>
+                <div class="label">督办总数</div>
+            </div>
+            <div class="stat-card color-green">
+                <div class="number"><span class="icon">✅</span> {{ status_counts.get('已办结', 0) }}</div>
+                <div class="label">已办结</div>
+            </div>
+            <div class="stat-card color-orange">
+                <div class="number"><span class="icon">🔄</span> {{ status_counts.get('推进中', 0) }}</div>
+                <div class="label">推进中</div>
+            </div>
+            <div class="stat-card color-red">
+                <div class="number"><span class="icon">⚠️</span> {{ status_counts.get('存在问题', 0) }}</div>
+                <div class="label">存在问题</div>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="panel">
+                <div class="panel-title">📊 状态分布 <span class="badge">点击柱子筛选</span></div>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">⏰ 待办提醒</div>
+
+                <div class="todo-section">
+                    <div class="section-label yellow">🟡 待催办（推进中 >3天，未催办）</div>
+                    {% if yellow_list %}
+                    <table class="todo-table">
+                        <thead><tr><th style="width:30px;">#</th><th style="width:80px;">来文机关</th><th>文号</th><th style="width:85px;">批示日期</th><th style="width:65px;">已过</th></tr></thead>
+                        <tbody>
+                            {% for item in yellow_list %}
+                            <tr onclick="location.href='/gongwen?status=推进中&highlight={{ item.id }}'">
+                                <td>{{ loop.index }}</td>
+                                <td class="jiguan">{{ item.laiwen_jiguan or '-' }}</td>
+                                <td class="wenhao">{{ item.wenhao or '-' }}</td>
+                                <td>{{ item.pishi_date or '-' }}</td>
+                                <td>{% if item.days_passed is not none and item.days_passed > 0 %}<span class="days">{{ item.days_passed|int }} 天</span>{% else %}<span style="color:#ccc;font-size:12px;">--</span>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}<div class="todo-empty">✅ 暂无待催办事项</div>{% endif %}
+                </div>
+
+                <div class="todo-section">
+                    <div class="section-label red">🔴 待处理（存在问题 >3天）</div>
+                    {% if red_list %}
+                    <table class="todo-table">
+                        <thead><tr><th style="width:30px;">#</th><th style="width:80px;">来文机关</th><th>文号</th><th style="width:85px;">批示日期</th><th style="width:65px;">已过</th></tr></thead>
+                        <tbody>
+                            {% for item in red_list %}
+                            <tr onclick="location.href='/gongwen?status=存在问题&highlight={{ item.id }}'">
+                                <td>{{ loop.index }}</td>
+                                <td class="jiguan">{{ item.laiwen_jiguan or '-' }}</td>
+                                <td class="wenhao">{{ item.wenhao or '-' }}</td>
+                                <td>{{ item.pishi_date or '-' }}</td>
+                                <td>{% if item.days_passed is not none and item.days_passed > 0 %}<span class="days">{{ item.days_passed|int }} 天</span>{% else %}<span style="color:#ccc;font-size:12px;">--</span>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}<div class="todo-empty">✅ 暂无待处理事项</div>{% endif %}
+                </div>
+
+                <div class="todo-section">
+                    <div class="section-label red" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>📥 来文登记（待办 {{ keshi_lists.total }} 件）</span>
+                        <a href="/keshi/" style="font-size:12px;color:#1e6fa5;text-decoration:none;font-weight:600;">进入 →</a>
+                    </div>
+
+                    {% if keshi_lists.warn %}
+                    <table class="todo-table">
+                        <thead><tr><th style="width:112px;">文号</th><th style="width:80px;">来文机关</th><th style="width:88px;">到期日</th><th style="width:78px;">状态</th></tr></thead>
+                        <tbody>
+                            {% for item in keshi_lists.warn %}
+                            <tr onclick="location.href='/keshi/?state=待办'">
+                                <td class="wenhao">{{ item.wenhao or '无文号' }}</td>
+                                <td class="jiguan">{{ item.laiwen_jiguan or '-' }}</td>
+                                <td>{{ item.daoqi_riqi }}</td>
+                                <td><span class="days">{{ item.remain_label }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+
+                    {% if keshi_lists.alert %}
+                    <table class="todo-table" style="margin-top:8px;">
+                        <thead><tr><th style="width:112px;">文号</th><th style="width:80px;">来文机关</th><th style="width:88px;">到期日</th><th style="width:78px;">状态</th></tr></thead>
+                        <tbody>
+                            {% for item in keshi_lists.alert %}
+                            <tr onclick="location.href='/keshi/?state=待办'">
+                                <td class="wenhao">{{ item.wenhao or '无文号' }}</td>
+                                <td class="jiguan">{{ item.laiwen_jiguan or '-' }}</td>
+                                <td>{{ item.daoqi_riqi }}</td>
+                                <td><span style="color:#b8860b;font-weight:600;font-size:12px;">{{ item.remain_label }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+
+                    {% if not keshi_lists.warn and not keshi_lists.alert %}
+                    <div class="todo-empty">✅ 无超期、无今日到期</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var ctx = document.getElementById('statusChart').getContext('2d');
+
+            var labels = {{ chart_labels|tojson|safe }};
+            var values = {{ chart_values|tojson|safe }};
+            var colors = {{ chart_colors|tojson|safe }};
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '数量',
+                        data: values,
+                        backgroundColor: colors.map(function(c) { return c + 'CC'; }),
+                        borderColor: colors,
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        barPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.06)' } },
+                        x: { ticks: { font: { size: 12, weight: '500' } }, grid: { display: false } }
+                    },
+                    animation: {
+                        onComplete: function() {
+                            var chartInstance = this.chart;
+                            var ctx = chartInstance.ctx;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'bottom';
+                            ctx.font = 'bold 13px "Microsoft YaHei"';
+                            this.data.datasets.forEach(function(dataset, datasetIndex) {
+                                var meta = chartInstance.getDatasetMeta(datasetIndex);
+                                meta.data.forEach(function(bar, index) {
+                                    var value = dataset.data[index];
+                                    if (value > 0) {
+                                        ctx.fillStyle = '#2c3e50';
+                                        ctx.fillText(value, bar.x, bar.y - 6);
+                                    }
+                                });
+                            });
+                        }
+                    },
+                    onClick: function(event, elements) {
+                        if (elements.length > 0) {
+                            var index = elements[0].index;
+                            var label = this.data.labels[index];
+                            var statusMap = {
+                                '已办结': '已办结',
+                                '推进中': '推进中',
+                                '存在问题': '存在问题',
+                                '忽略': '忽略'
+                            };
+                            var status = statusMap[label] || '';
+                            if (status) {
+                                window.location.href = '/gongwen?status=' + encodeURIComponent(status);
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('statusChart').style.cursor = 'pointer';
+        });
+    </script>
+</body>
+</html>

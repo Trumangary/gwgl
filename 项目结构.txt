@@ -1,0 +1,89 @@
+gwgl_Debian_v3.3/
+│
+├── 📄 main.py                         # 程序入口（启动服务、托盘、调度器）
+├── 📄 app.py                          # Flask 应用工厂（注册蓝图、IP白名单）
+├── 📄 config.py                       # 系统配置文件（IP白名单、路径、默认数据）
+├── 📄 models.py                       # 数据库模型（建表语句）
+├── 📄 scheduler.py                    # 定时调度器（自动备份、定时重启）
+├── 📄 tray.py                         # Windows 托盘程序（右下角图标菜单）
+├── 📄 requirements.txt                # Python 依赖列表
+├── 📄 generate_cert.py                # SSL 证书生成脚本（HTTPS）
+│
+├── 📄 deploy.sh                       # Linux 一键部署脚本（注册 systemd 服务）
+├── 📄 install_deps.sh                 # 离线依赖安装脚本
+├── 📄 setup.sh                        # 一体化部署脚本（含 Miniconda 安装）
+│
+├── 📂 routes/                         # 路由模块（蓝图）
+│   ├── __init__.py
+│   ├── dashboard.py                   # 首页仪表盘（数据统计 + 图表）
+│   ├── gongwen.py                     # 📋 公文跟踪督办台账（增删改查、导入导出）
+│   ├── lingdao.py                     # 📝 领导签批/电子签批台账（含按类型导入导出） ⭐ 本次修改
+│   ├── meeting.py                     # 📋 会议工具（智能解析、签到、导出签到表）
+│   ├── logs.py                        # 📋 操作日志（查看、还原、撤销还原）
+│   ├── manage.py                      # ⚙️ 基础数据管理（来文机关、责任部门）
+│   └── other.py                       # ⚙️ 系统管理入口（导入导出聚合页面）
+│
+├── 📂 templates/                      # HTML 模板
+│   ├── navbar.html                    # 顶部导航栏（所有页面共用）
+│   ├── dashboard.html                 # 首页仪表盘
+│   ├── index.html                     # 公文跟踪督办台账列表页
+│   ├── edit.html                      # 公文新增/编辑页（带智能下拉）
+│   ├── lingdao.html                   # 签批台账列表页（纸质/电子共用，类型切换）
+│   ├── lingdao_edit.html              # 签批新增/编辑页
+│   ├── meeting.html                   # 会议工具页面
+│   ├── logs.html                      # 操作日志页面
+│   ├── other.html                     # 系统管理页面（四大卡片布局）⭐ 本次修改
+│   ├── manage_units.html              # 来文机关管理
+│   └── manage_departments.html        # 责任部门管理
+│
+├── 📂 static/                         # 静态资源
+│   ├── js/
+│   │   └── chart.umd.min.js           # Chart.js 图表库
+│   ├── 头图.png                        # 导航栏品牌图片
+│   └── (其他 CSS/JS/图片文件)
+│
+├── 📂 utils/                          # 工具模块
+│   ├── __init__.py
+│   ├── backup.py                      # 数据库备份（自动/手动）
+│   ├── crud.py                        # 通用 CRUD 操作（增删改查）
+│   ├── db.py                          # 数据库连接工具
+│   ├── helpers.py                     # 通用辅助函数（序号、部门、附件）
+│   ├── import_export.py               # 导入导出核心工具（日期转换、校验、模板生成）
+│   ├── logger.py                      # 操作日志记录
+│   ├── pagination.py                  # 分页工具
+│   └── pinyin_util.py                 # 拼音搜索工具（智能下拉）
+│
+├── 📂 offline_packages/               # 离线依赖包（无网安装用）
+│   ├── Flask-*.whl
+│   ├── openpyxl-*.whl
+│   ├── pypinyin-*.whl
+│   ├── apscheduler-*.whl
+│   ├── pystray-*.whl
+│   ├── Pillow-*.whl
+│   ├── waitress-*.whl
+│   └── ... (其他 whl 文件)
+│
+├── 📂 python_install/                 # Python 离线安装文件（Miniconda）
+│   ├── Miniconda3-latest-Linux-x86_64.sh
+│   └── README.txt
+│
+├── 📂 backups/                        # 数据库备份目录（自动生成）
+│   └── gongwen_backup_*.db
+│
+├── 📂 logs/                           # 运行日志目录（自动生成）
+│   └── app_YYYYMMDD.log
+│
+├── 📂 venv/                           # Python 虚拟环境（部署时创建）
+│   ├── bin/
+│   ├── lib/
+│   └── ... 
+│
+├── 📄 cert.pem                        # SSL 证书（HTTPS 用）
+├── 📄 key.pem                         # SSL 私钥
+├── 📄 gongwen.db                      # SQLite 数据库文件（运行时生成）
+├── 📄 gwgl.pid                        # 进程 PID 文件（防止重复启动）
+│
+└── 📂 doc/                            # 项目文档
+    ├── 公文督办系统使用手册.pdf
+    ├── 公文督办系统部署与运维手册.pdf
+    └── readme.txt

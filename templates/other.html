@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>系统管理</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; padding: 20px 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 8px; margin-top: 0; font-size: 20px; }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 14px 0 8px 0;
+            padding: 4px 12px;
+            background: #eef2f7;
+            border-radius: 4px;
+            display: inline-block;
+        }
+        .section-title:first-of-type { margin-top: 0; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .card-grid.grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .card-grid.grid-4 { grid-template-columns: repeat(4, 1fr); }
+        .card-grid.grid-5 { grid-template-columns: repeat(5, 1fr); }
+        .card-grid.grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+        /* ===== 两栏布局：左（领导签批/电子签批）+ 右（审计台账/跟踪督办）===== */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 26px;
+            align-items: start;
+        }
+        .col-section { margin-bottom: 2px; }
+        .col-section .section-title { margin-top: 8px; }
+        .card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px 12px 14px 12px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e9ecef;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card .icon { font-size: 26px; margin-bottom: 4px; }
+        .card h3 { margin: 4px 0; color: #2c3e50; font-size: 13px; }
+        .card p { color: #888; font-size: 11px; margin: 2px 0 8px; }
+
+        .btn { display: inline-block; padding: 4px 14px; background: #3498db; color: white; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; font-size: 12px; }
+        .btn:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-warning { background: #f39c12; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 3px 10px; font-size: 11px; }
+
+        .card-import {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px 12px 14px 12px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.3s, background 0.3s;
+            border: 2px dashed #d4dce6;
+            cursor: pointer;
+            position: relative;
+        }
+        .card-import:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-color: #3498db; background: #f0f7ff; }
+        .card-import.dragover { border-color: #27ae60; background: #e8f5e9; transform: scale(1.02); box-shadow: 0 4px 20px rgba(39,174,96,0.2); }
+        .card-import .drop-icon { font-size: 26px; margin-bottom: 2px; }
+        .card-import h3 { margin: 4px 0; color: #2c3e50; font-size: 13px; }
+        .card-import p { color: #888; font-size: 11px; margin: 2px 0 6px; }
+        .card-import .drop-hint { font-size: 11px; color: #999; margin: 2px 0; }
+        .card-import .file-name {
+            display: inline-block;
+            font-size: 11px;
+            color: #27ae60;
+            background: #d4edda;
+            padding: 1px 10px;
+            border-radius: 10px;
+            margin: 4px 0 2px 0;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .card-import .import-form { display: none; }
+        .card-import .template-link {
+            font-size: 11px;
+            color: #3498db;
+            text-decoration: none;
+            margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .card-import .template-link:hover { text-decoration: underline; }
+        .card-import .import-status {
+            display: none;
+            font-size: 11px;
+            margin: 6px 0 0 0;
+            padding: 5px 8px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            text-align: left;
+        }
+        .card-import .import-status.ok { display: block; background: #d4edda; color: #155724; }
+        .card-import .import-status.err { display: block; background: #f8d7da; color: #721c24; }
+        .card-import .import-status.busy { display: block; background: #fff3cd; color: #856404; }
+
+        .card-export {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px 12px 14px 12px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-export:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card-export .icon { font-size: 26px; margin-bottom: 4px; }
+        .card-export h3 { margin: 4px 0; color: #2c3e50; font-size: 13px; }
+        .card-export p { color: #888; font-size: 11px; margin: 2px 0 8px; }
+
+        .msg { padding: 8px 14px; border-radius: 4px; margin: 8px 0; font-size: 13px; white-space: pre-wrap; }
+        .msg-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .msg-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .msg-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+
+        @media (max-width: 1100px) {
+            .two-col { grid-template-columns: 1fr; gap: 0; }
+        }
+        @media (max-width: 768px) {
+            .card-grid, .card-grid.grid-3, .card-grid.grid-4, .card-grid.grid-5, .card-grid.grid-2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .container { padding: 12px 14px; }
+            h2 { font-size: 17px; }
+            .card, .card-import, .card-export { padding: 10px 10px 12px 10px; }
+            .card .icon, .card-import .drop-icon, .card-export .icon { font-size: 24px; }
+            .card h3, .card-import h3, .card-export h3 { font-size: 12px; }
+        }
+        @media (max-width: 480px) {
+            .card-grid, .card-grid.grid-3, .card-grid.grid-4, .card-grid.grid-5, .card-grid.grid-2 { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .card, .card-import, .card-export { padding: 8px 6px 10px 6px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <h2>⚙️ 系统管理</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="msg msg-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- ===== 基础数据管理 ===== -->
+    <div class="section-title">📌 基础数据管理</div>
+    <div class="card-grid grid-5">
+        <div class="card">
+            <div class="icon">🏢</div>
+            <h3>来文机关管理</h3>
+            <p>增删改来文机关名称</p>
+            <a href="{{ url_for('manage.manage_units') }}" class="btn">进入管理</a>
+        </div>
+        <div class="card">
+            <div class="icon">🏛️</div>
+            <h3>责任部门管理</h3>
+            <p>增删改责任部门名称</p>
+            <a href="{{ url_for('manage.manage_departments') }}" class="btn">进入管理</a>
+        </div>
+        <div class="card">
+            <div class="icon">🛡️</div>
+            <h3>IP白名单管理</h3>
+            <p>增删可访问本系统的IP</p>
+            <a href="{{ url_for('manage.manage_whitelist') }}" class="btn">进入管理</a>
+        </div>
+        <div class="card">
+            <div class="icon">📋</div>
+            <h3>操作日志</h3>
+            <p>查看操作记录，支持回溯还原</p>
+            <a href="{{ url_for('logs.index') }}" class="btn" style="background:#6c757d;color:white;">查看日志</a>
+        </div>
+        <div class="card">
+            <div class="icon">🔒</div>
+            <h3>证书安装</h3>
+            <p>下载证书与一键安装脚本</p>
+            <a href="{{ url_for('other.cert') }}" class="btn" style="background:#8e44ad;color:white;">前往下载</a>
+        </div>
+    </div>
+
+    <div class="two-col">
+        <!-- ===== 左栏：领导签批 / 电子签批 ===== -->
+        <div class="col">
+            <div class="col-section">
+                <div class="section-title">📝 领导签批台账</div>
+                <div class="card-grid grid-2">
+                <div class="card-import" id="lingdaoPaperImportCard">
+                    <div class="drop-icon">📄</div>
+                    <h3>领导签批导入</h3>
+                    <p>拖拽 Excel 文件到此处</p>
+                    <span class="drop-hint">或点击选择文件</span>
+                    <span class="file-name" id="lingdaoPaperFileName" style="display:none;"></span>
+                    <div><a href="{{ url_for('lingdao.download_template_by_type', sign_type='paper') }}" class="template-link">📄 下载导入模板</a></div>
+                    <form method="POST" action="{{ url_for('lingdao.import_excel_by_type', sign_type='paper') }}" enctype="multipart/form-data" class="import-form" id="lingdaoPaperForm">
+                        <input type="file" name="file" id="lingdaoPaperFileInput" accept=".xlsx,.xls" required>
+                    </form>
+                </div>
+
+                <div class="card-export">
+                    <div class="icon">📤</div>
+                    <h3>领导签批导出</h3>
+                    <p>导出全部领导签批记录</p>
+                    <a href="{{ url_for('lingdao.export_by_type', sign_type='paper') }}" class="btn btn-success">导出 Excel</a>
+                </div>
+                </div>
+            </div>
+
+            <div class="col-section">
+                <div class="section-title">💻 电子签批台账</div>
+                <div class="card-grid grid-2">
+                    <div class="card-import" id="lingdaoElectronicImportCard">
+                        <div class="drop-icon">💻</div>
+                        <h3>电子签批导入</h3>
+                        <p>拖拽 Excel 文件到此处</p>
+                        <span class="drop-hint">或点击选择文件</span>
+                        <span class="file-name" id="lingdaoElectronicFileName" style="display:none;"></span>
+                        <div><a href="{{ url_for('lingdao.download_template_by_type', sign_type='electronic') }}" class="template-link">📄 下载导入模板</a></div>
+                        <form method="POST" action="{{ url_for('lingdao.import_excel_by_type', sign_type='electronic') }}" enctype="multipart/form-data" class="import-form" id="lingdaoElectronicForm">
+                            <input type="file" name="file" id="lingdaoElectronicFileInput" accept=".xlsx,.xls" required>
+                        </form>
+                    </div>
+
+                    <div class="card-export">
+                        <div class="icon">📤</div>
+                        <h3>电子签批导出</h3>
+                        <p>导出全部电子签批记录</p>
+                        <a href="{{ url_for('lingdao.export_by_type', sign_type='electronic') }}" class="btn btn-success">导出 Excel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 右栏：审计台账 / 跟踪督办台账 ===== -->
+        <div class="col">
+            <div class="col-section">
+                <div class="section-title">📊 审计台账</div>
+                <div class="card-grid grid-2">
+                    <div class="card-import" id="auditImportCard">
+                        <div class="drop-icon">📊</div>
+                        <h3>审计台账导入</h3>
+                        <p>拖拽 Excel 文件到此处</p>
+                        <span class="drop-hint">或点击选择文件</span>
+                        <span class="file-name" id="auditFileName" style="display:none;"></span>
+                        <div class="import-status" id="auditImportStatus"></div>
+                        <div><a href="{{ url_for('audit.download_template') }}" class="template-link">📄 下载导入模板</a></div>
+                        <form class="import-form" id="auditImportForm">
+                            <input type="file" name="file" id="auditFileInput" accept=".xlsx,.xls" required>
+                        </form>
+                    </div>
+
+                    <div class="card-export">
+                        <div class="icon">📤</div>
+                        <h3>审计台账导出</h3>
+                        <p>导出全部审计台账记录</p>
+                        <a href="{{ url_for('audit.export') }}" class="btn btn-success">导出 Excel</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-section">
+                <div class="section-title">📋 跟踪督办台账</div>
+                <div class="card-grid grid-2">
+                    <div class="card-import" id="gongwenImportCard">
+                        <div class="drop-icon">📥</div>
+                        <h3>跟踪督办导入</h3>
+                        <p>拖拽 Excel 文件到此处</p>
+                        <span class="drop-hint">或点击选择文件</span>
+                        <span class="file-name" id="gongwenFileName" style="display:none;"></span>
+                        <div><a href="{{ url_for('other.download_template') }}" class="template-link">📄 下载导入模板</a></div>
+                        <form method="POST" action="{{ url_for('other.import_excel') }}" enctype="multipart/form-data" class="import-form" id="gongwenImportForm">
+                            <input type="file" name="file" id="gongwenFileInput" accept=".xlsx,.xls" required>
+                        </form>
+                    </div>
+
+                    <div class="card-export">
+                        <div class="icon">📤</div>
+                        <h3>跟踪督办导出</h3>
+                        <p>导出全部跟踪督办数据</p>
+                        <a href="{{ url_for('other.export') }}" class="btn btn-primary">导出 Excel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// 通用拖拽上传函数（表单提交式：领导签批 / 电子签批 / 跟踪督办）
+// ============================================================
+function setupDragDrop(cardId, fileInputId, fileNameId, formId) {
+    var card = document.getElementById(cardId);
+    var fileInput = document.getElementById(fileInputId);
+    var fileName = document.getElementById(fileNameId);
+    var form = document.getElementById(formId);
+
+    if (!card || !fileInput || !form) return;
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+        document.addEventListener(eventName, function(e) { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(function(eventName) {
+        card.addEventListener(eventName, function() { this.classList.add('dragover'); }, false);
+    });
+    ['dragleave', 'drop'].forEach(function(eventName) {
+        card.addEventListener(eventName, function() { this.classList.remove('dragover'); }, false);
+    });
+
+    card.addEventListener('drop', function(e) {
+        var files = e.dataTransfer.files;
+        if (files.length > 0) {
+            var file = files[0];
+            var ext = file.name.split('.').pop().toLowerCase();
+            if (['xlsx', 'xls'].includes(ext)) {
+                var dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                fileInput.files = dataTransfer.files;
+                if (fileName) {
+                    fileName.textContent = '📎 ' + file.name;
+                    fileName.style.display = 'inline-block';
+                }
+                form.submit();
+            } else {
+                alert('请拖拽 Excel 文件（.xlsx 或 .xls）');
+            }
+        }
+    }, false);
+
+    card.addEventListener('click', function(e) {
+        if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            var file = this.files[0];
+            if (fileName) {
+                fileName.textContent = '📎 ' + file.name;
+                fileName.style.display = 'inline-block';
+            }
+            form.submit();
+        }
+    });
+}
+
+// ============================================================
+// 审计台账导入（接口返回 JSON，使用 fetch 提交并在卡片内显示结果）
+// ============================================================
+function setupAjaxImport(cardId, fileInputId, fileNameId, statusId, url) {
+    var card = document.getElementById(cardId);
+    var fileInput = document.getElementById(fileInputId);
+    var fileName = document.getElementById(fileNameId);
+    var status = document.getElementById(statusId);
+
+    if (!card || !fileInput) return;
+
+    function setStatus(text, cls) {
+        if (!status) return;
+        status.textContent = text;
+        status.className = 'import-status ' + (cls || '');
+    }
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+        document.addEventListener(eventName, function(e) { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(function(eventName) {
+        card.addEventListener(eventName, function() { this.classList.add('dragover'); }, false);
+    });
+    ['dragleave', 'drop'].forEach(function(eventName) {
+        card.addEventListener(eventName, function() { this.classList.remove('dragover'); }, false);
+    });
+
+    function handleFile(file) {
+        var ext = file.name.split('.').pop().toLowerCase();
+        if (!['xlsx', 'xls'].includes(ext)) {
+            alert('请选择 Excel 文件（.xlsx 或 .xls）');
+            return;
+        }
+        if (fileName) {
+            fileName.textContent = '📎 ' + file.name;
+            fileName.style.display = 'inline-block';
+        }
+        setStatus('⏳ 正在导入，请稍候…', 'busy');
+        var fd = new FormData();
+        fd.append('file', file);
+        fetch(url, { method: 'POST', body: fd })
+            .then(function(res) { return res.json(); })
+            .then(function(d) {
+                if (d.success) {
+                    setStatus('✅ ' + (d.message || '导入成功'), 'ok');
+                } else {
+                    setStatus('❌ ' + (d.message || '导入失败'), 'err');
+                }
+            })
+            .catch(function(err) {
+                setStatus('❌ 请求失败: ' + err.message, 'err');
+            });
+    }
+
+    card.addEventListener('drop', function(e) {
+        var files = e.dataTransfer.files;
+        if (files.length > 0) handleFile(files[0]);
+    }, false);
+
+    card.addEventListener('click', function(e) {
+        if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') return;
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) handleFile(this.files[0]);
+    });
+}
+
+// ============================================================
+// 初始化所有导入卡片
+// ============================================================
+setupDragDrop('lingdaoPaperImportCard', 'lingdaoPaperFileInput', 'lingdaoPaperFileName', 'lingdaoPaperForm');
+setupDragDrop('lingdaoElectronicImportCard', 'lingdaoElectronicFileInput', 'lingdaoElectronicFileName', 'lingdaoElectronicForm');
+setupAjaxImport('auditImportCard', 'auditFileInput', 'auditFileName', 'auditImportStatus', "{{ url_for('audit.import_excel') }}");
+setupDragDrop('gongwenImportCard', 'gongwenFileInput', 'gongwenFileName', 'gongwenImportForm');
+</script>
+</body>
+</html>

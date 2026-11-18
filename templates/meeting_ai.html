@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 模型管理 - 会议工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', -apple-system, sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; }
+        .container { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .header h1 { font-size: 24px; font-weight: 700; }
+        .subtitle { color: #888; font-size: 14px; margin-bottom: 24px; border-bottom: 2px solid #eef1f5; padding-bottom: 16px; }
+        .btn { padding: 8px 22px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .btn-primary { background: #4a7cf7; color: white; }
+        .btn-primary:hover { background: #3a66d9; }
+        .btn-outline { background: transparent; color: #666; border: 1px solid #dce0e6; }
+        .btn-outline:hover { background: #f0f2f5; }
+        .btn-sm { padding: 4px 14px; font-size: 12px; border-radius: 6px; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .mode-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .mode-bar .current { font-size: 14px; }
+        .mode-bar .current b { color: #4a7cf7; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+        th { color: #888; font-weight: 600; font-size: 12px; white-space: nowrap; }
+        .model-id { font-weight: 600; font-size: 13px; }
+        .model-desc { color: #999; font-size: 12px; margin-top: 2px; }
+        .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; margin-left: 6px; vertical-align: middle; }
+        .tag-default { background: #e8f0fe; color: #3a66d9; }
+        .tag-think { background: #fdf3e3; color: #b7791f; }
+        .tag-bad { background: #fdecea; color: #c0392b; }
+        .tag-ok { background: #e8f8f0; color: #27ae60; }
+        .ops { white-space: nowrap; }
+        .ops .btn { margin-right: 6px; }
+        .test-result { font-size: 12px; color: #666; margin-top: 4px; max-width: 420px; word-break: break-all; }
+        .empty { color: #bbb; text-align: center; padding: 30px 0; }
+        .toast-container { position: fixed; top: 70px; right: 16px; z-index: 9999; }
+        .toast { background: #333; color: white; padding: 10px 16px; border-radius: 8px; font-size: 13px; margin-top: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .note { font-size: 12px; color: #999; line-height: 1.8; }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <div class="header">
+        <h1>🤖 AI 模型管理</h1>
+        <a class="btn btn-outline btn-sm" href="/meeting/">← 返回会议工具</a>
+    </div>
+    <div class="subtitle">池内模型均来自硅基流动免费档，限定擅长中文文字 / 信息抽取的模型；调用时按健康度择优，失败自动切换下一个。</div>
+
+    <div class="card">
+        <div class="mode-bar">
+            <span class="current">当前模式：<b id="modeText">加载中…</b></span>
+            <button class="btn btn-outline btn-sm" id="autoBtn" style="display:none;">🔄 恢复自动择优</button>
+            <button class="btn btn-outline btn-sm" id="refreshBtn">🔃 刷新平台模型列表</button>
+        </div>
+        <div class="note" style="margin-top:10px;">
+            自动择优规则：连续失败少的优先 → 平均耗时段的优先 → 内置优先级。指定默认模型后仍会保留故障转移：该模型连续失败 3 次会被临时降级。
+        </div>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:32%;">模型</th>
+                    <th>调用统计</th>
+                    <th>最近成功</th>
+                    <th class="ops">操作</th>
+                </tr>
+            </thead>
+            <tbody id="modelRows">
+                <tr><td colspan="4" class="empty">加载中…</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="note">
+            说明：模型清单由内置候选（人工筛选的免费档文字分析模型）与平台 <code>/v1/models</code> 实际列表取交集得到，
+            平台下架的自动剔除。「测试」会对每个模型发一次真实的会议通知提取请求并计入统计。
+            推理型模型（带思考链标记）更准但更慢，输出中的思考段已自动剥离。
+        </div>
+    </div>
+</div>
+
+<div class="toast-container" id="toastBox"></div>
+
+<script>
+function showToast(message) {
+    var box = document.getElementById('toastBox');
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = message;
+    box.appendChild(t);
+    setTimeout(function() { t.remove(); }, 3000);
+}
+
+function fmtTime(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts * 1000);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+var state = { preferred: '', auto: true };
+
+function load() {
+    fetch('/meeting/api/ai/models')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            state.preferred = data.preferred || '';
+            state.auto = data.auto;
+            var mode = document.getElementById('modeText');
+            if (!data.ai_enabled || !data.key_configured) {
+                mode.textContent = 'AI 未启用（未配置 Key 或已关闭）';
+            } else if (data.auto) {
+                mode.textContent = '自动择优（按健康度挑选）';
+            } else {
+                mode.textContent = '指定模型：' + data.preferred;
+            }
+            document.getElementById('autoBtn').style.display = data.auto ? 'none' : 'inline-block';
+            render(data.models || []);
+        })
+        .catch(function(err) { showToast('加载失败: ' + err.message); });
+}
+
+function render(models) {
+    var tbody = document.getElementById('modelRows');
+    if (!models.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">池内暂无模型，请点「刷新平台模型列表」</td></tr>';
+        return;
+    }
+    var html = '';
+    models.forEach(function(m) {
+        var stat = '';
+        if (m.success_rate === null) {
+            stat = '<span class="tag" style="background:#f0f2f5;color:#999;">未使用</span>';
+        } else {
+            stat = '成功 ' + m.ok_count + ' / 失败 ' + m.fail_count +
+                   '（' + m.success_rate + '%）' +
+                   (m.avg_ms ? ' · 均耗 ' + (m.avg_ms / 1000).toFixed(1) + 's' : '');
+        }
+        if (m.consec_fail >= 3) {
+            stat += ' <span class="tag tag-bad">连续失败 ' + m.consec_fail + '</span>';
+        }
+        var tags = '';
+        if (!state.auto && m.id === state.preferred) tags += '<span class="tag tag-default">默认</span>';
+        if (m.think) tags += '<span class="tag tag-think">推理型</span>';
+
+        html += '<tr>' +
+            '<td><span class="model-id">' + m.id + '</span>' + tags +
+                '<div class="model-desc">' + m.desc + '</div>' +
+                (m.last_error ? '<div class="model-desc" style="color:#c0392b;">最近错误：' + m.last_error + '</div>' : '') +
+            '</td>' +
+            '<td>' + stat + '</td>' +
+            '<td>' + fmtTime(m.last_ok) + '</td>' +
+            '<td class="ops">' +
+                '<button class="btn btn-outline btn-sm" onclick="testModel(\'' + m.id + '\', this)">🔍 测试</button>' +
+                (!state.auto && m.id === state.preferred
+                    ? ''
+                    : '<button class="btn btn-primary btn-sm" onclick="prefer(\'' + m.id + '\')">设为默认</button>') +
+                '<div class="test-result" id="tr-' + btoa(unescape(encodeURIComponent(m.id))).slice(0, 12) + '"></div>' +
+            '</td>' +
+        '</tr>';
+    });
+    tbody.innerHTML = html;
+}
+
+function prefer(model) {
+    fetch('/meeting/api/ai/prefer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.error) { showToast('❌ ' + data.error); return; }
+        showToast('✅ ' + data.message);
+        load();
+    });
+}
+
+document.getElementById('autoBtn').addEventListener('click', function() {
+    fetch('/meeting/api/ai/prefer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: '' })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        showToast('✅ ' + data.message);
+        load();
+    });
+});
+
+document.getElementById('refreshBtn').addEventListener('click', function() {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = '⏳ 刷新中…';
+    fetch('/meeting/api/ai/refresh', { method: 'POST' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            showToast(data.message || '已刷新');
+            load();
+        })
+        .finally(function() { btn.disabled = false; btn.textContent = '🔃 刷新平台模型列表'; });
+});
+
+function trId(model) {
+    return 'tr-' + btoa(unescape(encodeURIComponent(model))).slice(0, 12);
+}
+
+function testModel(model, btn) {
+    var old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ 测试中…';
+    fetch('/meeting/api/ai/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var el = document.getElementById(trId(model));
+        if (data.ok) {
+            el.style.color = '#27ae60';
+            el.textContent = '✅ ' + (data.ms / 1000).toFixed(1) + 's ·「' + data.title + '」领导 ' +
+                             (data.leaders || []).length + ' 人 / 单位 ' + (data.units || []).length + ' 个';
+        } else {
+            el.style.color = '#c0392b';
+            el.textContent = '❌ ' + (data.ms / 1000).toFixed(1) + 's · ' + (data.error || '失败');
+        }
+        load();
+    })
+    .catch(function(err) { showToast('测试请求失败: ' + err.message); })
+    .finally(function() { btn.disabled = false; btn.textContent = old; });
+}
+
+load();
+</script>
+</body>
+</html>

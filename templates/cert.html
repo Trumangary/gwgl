@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>证书安装</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 22px 28px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 8px; margin-top: 0; font-size: 20px; }
+        .tip { background: #fff8e1; border-left: 4px solid #f39c12; padding: 10px 14px; border-radius: 4px; font-size: 13px; color: #7a5b00; line-height: 1.7; margin: 12px 0 18px 0; }
+        .step { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 14px; }
+        .step h3 { margin: 0 0 8px 0; font-size: 15px; color: #2c3e50; }
+        .step p { margin: 6px 0; font-size: 13px; color: #555; line-height: 1.8; }
+        .btn { display: inline-block; padding: 9px 18px; border-radius: 5px; text-decoration: none; font-size: 13px; font-weight: 600; color: white; background: #3498db; }
+        .btn-success { background: #27ae60; }
+        .btn-gray { background: #6c757d; }
+        code { background: #f1f3f5; padding: 2px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 12px; }
+        ol { font-size: 13px; color: #555; line-height: 2; padding-left: 22px; margin: 8px 0; }
+        .meta { font-size: 12px; color: #8895a3; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    {% include 'navbar.html' %}
+    <div class="container">
+        <h2>🔒 证书安装（消除浏览器安全警告）</h2>
+        <div class="tip">
+            本系统使用自签 HTTPS 证书，首次访问时浏览器会提示「连接不安全」。将证书加入电脑的
+            <strong>受信任的根证书颁发机构</strong>后，Chrome / Edge / IE 将不再提示。
+            此操作每台电脑只需做一次。
+        </div>
+
+        <div class="step">
+            <h3>方式一：一键安装（Windows，推荐）</h3>
+            <p>1. 下载下面两个文件到<strong>同一个文件夹</strong>（建议就放桌面）；</p>
+            <p>2. 在 <code>install-gwgl-cert.bat</code> 上<strong>右键 → 以管理员身份运行</strong>；</p>
+            <p>3. 看到「安装成功」后，重启浏览器再访问即可。</p>
+            <p>
+                <a class="btn btn-success" href="{{ url_for('static', filename='gwgl-server.crt') }}">⬇️ 下载证书</a>
+                &nbsp;
+                <a class="btn" href="{{ url_for('static', filename='install-gwgl-cert.bat') }}">⬇️ 下载一键安装脚本</a>
+            </p>
+        </div>
+
+        <div class="step">
+            <h3>方式二：手动导入（Windows）</h3>
+            <ol>
+                <li>下载并双击 <code>gwgl-server.crt</code> → 点击「安装证书」；</li>
+                <li>存储位置选择「<strong>本地计算机</strong>」→ 下一步；</li>
+                <li>选择「<strong>将所有的证书都放入下列存储</strong>」→ 浏览 → 选「<strong>受信任的根证书颁发机构</strong>」；</li>
+                <li>下一步 → 完成 → 提示导入成功；</li>
+                <li>关闭并重新打开浏览器访问本系统。</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>其他浏览器 / 系统</h3>
+            <p><strong>Firefox</strong>：不使用系统证书库。需进入「设置 → 隐私与安全 → 查看证书 → 证书机构 → 导入」选择本证书。</p>
+            <p><strong>macOS</strong>：双击证书 → 在「钥匙串访问」中找到它 → 右键「显示简介」→ 信任设为「始终信任」。</p>
+            <p><strong>Linux</strong>：将证书复制到 <code>/usr/local/share/ca-certificates/</code> 后执行 <code>sudo update-ca-certificates</code>。</p>
+        </div>
+
+        <div class="meta">证书信息：CN=192.168.1.100 ｜ 有效期 {{ cert_not_before }} 至 {{ cert_not_after }}</div>
+    </div>
+</body>
+</html>

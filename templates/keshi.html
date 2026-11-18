@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>来文登记 - 公文督办系统</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f0f2f5; padding: 20px 20px 140px 20px; margin: 0; }
+        .container { max-width: 1440px; margin: 0 auto; }
+
+        .page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .page-title { color: #2c3e50; font-size: 22px; font-weight: 700; margin: 0; }
+        .page-title .sub { font-size: 13px; color: #8a94a0; font-weight: 400; margin-left: 10px; }
+        .head-btns { display: flex; gap: 10px; }
+
+        .btn { border: none; border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; }
+        .btn-primary { background: #1e6fa5; color: #fff; }
+        .btn-primary:hover { background: #175a87; }
+        .btn-ghost { background: #fff; color: #1e6fa5; border: 1px solid #cfe0ee; }
+        .btn-ghost:hover { background: #eef5fb; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-danger { background: #fdecea; color: #c0392b; border: 1px solid #f5c6c1; }
+        .btn-danger:hover { background: #fbdcd8; }
+
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: #fff; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 4px solid #3498db; }
+        .stat-card .number { font-size: 26px; font-weight: 700; color: #2c3e50; line-height: 1.2; }
+        .stat-card .label { font-size: 13px; color: #888; margin-top: 4px; }
+        .stat-card.c-red { border-left-color: #e74c3c; }
+        .stat-card.c-orange { border-left-color: #f39c12; }
+        .stat-card.c-green { border-left-color: #27ae60; }
+        .stat-card.c-purple { border-left-color: #8e44ad; }
+
+        .panel { background: #fff; border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid #eef1f5; margin-bottom: 6px; }
+        .tabs { display: flex; gap: 6px; }
+        .tabs a { text-decoration: none; font-size: 13px; padding: 6px 14px; border-radius: 999px; color: #5b6b7c; background: #f3f6f9; font-weight: 600; }
+        .tabs a.on { background: #1e6fa5; color: #fff; }
+        .filter-bar input, .filter-bar select { border: 1px solid #d7dde5; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-family: inherit; color: #2c3e50; }
+        .filter-bar input[type=date] { width: 140px; }
+
+        table.dt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        table.dt th { text-align: left; padding: 10px 8px; color: #8792a0; font-weight: 600; font-size: 12.5px; border-bottom: 1px solid #e8edf3; white-space: nowrap; }
+        table.dt td { padding: 10px 8px; border-bottom: 1px solid #f4f6f8; color: #3d4b5a; vertical-align: middle; }
+        table.dt tr:hover td { background: #fafcfe; }
+        tr.lv-warn td { background: #fdf0ee; }
+        tr.lv-warn:hover td { background: #fbe6e3; }
+        tr.lv-alert td { background: #fffaeb; }
+        tr.lv-alert:hover td { background: #fff5d9; }
+        tr.lv-done td { color: #98a4b2; }
+        .title-cell { max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wh-cell { font-weight: 700; color: #17496b; letter-spacing: .2px; white-space: nowrap; }
+        .wh-none { color: #b6bfc9; font-weight: 400; font-style: normal; }
+        .note-bar { background: #fffbe8; border: 1px solid #f3e3a8; color: #8a6d1f; border-radius: 8px; padding: 9px 14px; font-size: 13px; margin-bottom: 12px; }
+        .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+        .tag-warn { background: #fdecea; color: #c0392b; }
+        .tag-alert { background: #fff3cd; color: #8a6d1f; }
+        .tag-ok { background: #eaf6ef; color: #1e8449; }
+        .tag-done { background: #f2f4f7; color: #7b8896; }
+        .ops { display: flex; gap: 6px; flex-wrap: wrap; }
+        .empty { text-align: center; color: #b6bfc9; padding: 34px 0; font-size: 14px; }
+
+        .flash { padding: 10px 16px; border-radius: 8px; font-size: 13.5px; margin-bottom: 14px; }
+        .flash.ok { background: #eaf6ef; color: #1e8449; border: 1px solid #c8e6d5; }
+        .flash.warn { background: #fffbe8; color: #8a6d1f; border: 1px solid #f3e3a8; }
+        .flash.error { background: #fdecea; color: #c0392b; border: 1px solid #f5c6c1; }
+
+        .mask { position: fixed; inset: 0; background: rgba(23,35,48,.45); display: none; align-items: center; justify-content: center; z-index: 100000; padding: 20px; }
+        .mask.on { display: flex; }
+        .dlg { background: #fff; border-radius: 12px; width: 620px; max-width: 100%; max-height: 92vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
+        .dlg h3 { margin: 0; padding: 18px 22px; font-size: 16px; color: #2c3e50; border-bottom: 1px solid #eef1f5; }
+        .dlg .body { padding: 18px 22px; }
+        .dlg .foot { padding: 14px 22px 20px 22px; display: flex; justify-content: flex-end; gap: 10px; }
+        .fld { margin-bottom: 14px; }
+        .fld label { display: block; font-size: 13px; color: #5b6b7c; margin-bottom: 6px; font-weight: 600; }
+        .fld input, .fld textarea, .fld select { width: 100%; border: 1px solid #d7dde5; border-radius: 6px; padding: 9px 11px; font-size: 14px; font-family: inherit; color: #2c3e50; }
+        .fld textarea { resize: vertical; min-height: 68px; }
+        .row2 { display: flex; gap: 12px; }
+        .row2 > .fld { flex: 1; }
+        .hint { font-size: 12px; color: #98a4b2; margin-top: 5px; line-height: 1.6; }
+        .rule-box { background: #f7fafc; border: 1px solid #e6edf4; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #4a5a6a; line-height: 1.9; }
+        .rule-box b { color: #2c3e50; }
+
+        /* ===== 固定底部新增栏（与签批台账一致） ===== */
+        .fixed-bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #fff; border-top: 3px solid #1e6fa5;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+            z-index: 9998; padding: 10px 20px;
+            display: flex; flex-direction: column; gap: 5px;
+        }
+        .fixed-new-row {
+            display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+            background: #f0f7ff; padding: 8px 14px; border-radius: 8px;
+            border: 1px solid #d4e4f7; min-height: 48px;
+        }
+        .fixed-new-row .f-cap { font-size: 12px; color: #5b6b7c; font-weight: 600; white-space: nowrap; }
+        .fixed-new-row input { padding: 4px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; background: #fff; height: 32px; width: 100%; min-width: 50px; font-family: inherit; }
+        .fixed-new-row input:focus { border-color: #1e6fa5; outline: none; box-shadow: 0 0 0 3px rgba(30,111,165,0.12); }
+        .fixed-new-row .f-songda { flex: 0 0 178px; min-width: 158px; }
+        .fixed-new-row .f-days { flex: 0 0 64px; min-width: 56px; }
+        .fixed-new-row .f-jiguan { flex: 0 0 140px; min-width: 110px; }
+        .fixed-new-row .f-wenhao { flex: 0 0 140px; min-width: 110px; }
+        .fixed-new-row .f-content { flex: 1 1 220px; min-width: 130px; }
+        .fixed-new-row .f-beizhu { flex: 0 0 130px; min-width: 100px; }
+        .fixed-tip { display: none; font-size: 12px; color: #8a6d1f; background: #fffbe8; border: 1px solid #f3e3a8; border-radius: 6px; padding: 6px 10px; }
+        .btn-add-row { background: #27ae60; color: #fff; border: none; border-radius: 4px; padding: 5px 18px; cursor: pointer; font-size: 13px; height: 32px; font-weight: 600; white-space: nowrap; font-family: inherit; }
+        .btn-add-row:hover { background: #219a52; }
+        .btn-add-row:disabled { opacity: 0.5; cursor: not-allowed; }
+        .loading-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ddd; border-top: 2px solid #1e6fa5; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 720px) {
+            .title-cell { max-width: 160px; }
+            .panel { padding: 12px; }
+            .row2 { flex-direction: column; gap: 0; }
+            .fixed-new-row { flex-wrap: wrap; }
+            .fixed-new-row .f-content { flex: 1 1 100%; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+<div class="container">
+    <div class="page-head">
+        <h1 class="page-title">📥 来文登记<span class="sub">综合二科 · 送达即计时 · 以文号区分</span></h1>
+        <div class="head-btns">
+            <button class="btn btn-ghost" onclick="openSettings()">期限设置</button>
+        </div>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in msgs %}
+      <div class="flash {{ cat if cat in ('ok', 'warn', 'error') else 'error' }}">{{ m }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if no_wenhao %}
+    <div class="note-bar">本页有 <b>{{ no_wenhao }}</b> 条记录未填文号，无法按文号区分，建议点「编辑」补录。</div>
+    {% endif %}
+
+    <div class="card-grid">
+        <div class="stat-card">
+            <div class="number">{{ stats.todo }}</div>
+            <div class="label">待办（未送签）</div>
+        </div>
+        <div class="stat-card c-orange">
+            <div class="number">{{ stats.alert }}</div>
+            <div class="label">预警（今日到期）</div>
+        </div>
+        <div class="stat-card c-red">
+            <div class="number">{{ stats.warn }}</div>
+            <div class="label">警告（已超期）</div>
+        </div>
+        <div class="stat-card c-green">
+            <div class="number">{{ stats.sent_month }}</div>
+            <div class="label">本月已送签</div>
+        </div>
+        <div class="stat-card c-purple">
+            <div class="number">{% if stats.avg_stay_hours is not none %}{{ stats.avg_stay_hours }}<span style="font-size:14px;font-weight:500;"> h</span>{% else %}—{% endif %}</div>
+            <div class="label">近 30 天平均停留</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <form class="filter-bar" method="get" action="{{ url_for('keshi.index') }}">
+            <div class="tabs">
+                <a href="{{ url_for('keshi.index', state='待办', kw=kw, d1=d1, d2=d2) }}" class="{{ 'on' if state == '待办' }}">待办</a>
+                <a href="{{ url_for('keshi.index', state='已送签', kw=kw, d1=d1, d2=d2) }}" class="{{ 'on' if state == '已送签' }}">已送签</a>
+                <a href="{{ url_for('keshi.index', state='已签批', kw=kw, d1=d1, d2=d2) }}" class="{{ 'on' if state == '已签批' }}">已签批</a>
+                <a href="{{ url_for('keshi.index', state='all', kw=kw, d1=d1, d2=d2) }}" class="{{ 'on' if state == 'all' }}">全部</a>
+            </div>
+            <input type="hidden" name="state" value="{{ state }}">
+            <input type="text" name="kw" value="{{ kw }}" placeholder="来文机关 / 文号 / 标题" style="width:230px;">
+            <input type="date" name="d1" value="{{ d1 }}" title="送达起始日">
+            <span style="color:#a9b3bf;">至</span>
+            <input type="date" name="d2" value="{{ d2 }}" title="送达截止日">
+            <button class="btn btn-primary btn-sm" type="submit">筛选</button>
+            {% if kw or d1 or d2 %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('keshi.index', state=state) }}" style="text-decoration:none;">重置</a>
+            {% endif %}
+        </form>
+
+        {% if rows %}
+        <table class="dt">
+            <thead>
+                <tr>
+                    <th style="width:152px;">文号</th>
+                    <th style="width:132px;">送达科室时间</th>
+                    <th style="width:118px;">来文机关</th>
+                    <th>文件标题</th>
+                    <th style="width:66px;">时限</th>
+                    <th style="width:100px;">到期日</th>
+                    <th style="width:104px;">剩余</th>
+                    <th style="width:78px;">状态</th>
+                    <th style="width:188px;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr class="lv-{{ r.level }}">
+                    <td class="wh-cell">{% if r.wenhao %}{{ r.wenhao }}{% else %}<span class="wh-none">无文号</span>{% endif %}</td>
+                    <td>{{ r.songda_shijian }}</td>
+                    <td>{{ r.laiwen_jiguan or '-' }}</td>
+                    <td class="title-cell" title="{{ r.file_content }}">{{ r.file_content or '-' }}</td>
+                    <td>{{ r.xianshi_tianshu }} 天</td>
+                    <td>{{ r.daoqi_riqi }}</td>
+                    <td>
+                        {% if r.level == 'warn' %}<span class="tag tag-warn">{{ r.remain_label }}</span>
+                        {% elif r.level == 'alert' %}<span class="tag tag-alert">{{ r.remain_label }}</span>
+                        {% elif r.level == 'ok' %}<span class="tag tag-ok">{{ r.remain_label }}</span>
+                        {% else %}<span class="tag tag-done">{{ r.remain_label }}</span>{% endif %}
+                    </td>
+                    <td>{{ r.zhuangtai }}</td>
+                    <td>
+                        <div class="ops">
+                            {% if r.zhuangtai == '待办' %}
+                            <button class="btn btn-ghost btn-sm" data-name="{{ (r.file_content or r.wenhao or '')[:20] }}" onclick="openSend({{ r.id }}, this.dataset.name)">送签</button>
+                            {% endif %}
+                            {% if r.zhuangtai != '已签批' %}
+                            <button class="btn btn-primary btn-sm" data-name="{{ r.wenhao or (r.file_content or '')[:24] }}" onclick="openPishi({{ r.id }}, this.dataset.name)">转签批</button>
+                            {% endif %}
+                            {% if r.zhuangtai == '待办' %}
+                            <button class="btn btn-ghost btn-sm" data-rec='{{ r|tojson }}' onclick="openEdit(JSON.parse(this.dataset.rec))">编辑</button>
+                            <form method="post" action="{{ url_for('keshi.delete', rid=r.id) }}" style="display:inline;" onsubmit="return confirm('确认删除来文 {{ r.wenhao or (r.file_content or '该记录')[:16] }} ？');">
+                                <input type="hidden" name="back_state" value="{{ state }}">
+                                <button class="btn btn-danger btn-sm" type="submit">删除</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">当前筛选下没有记录。在页面底部新增栏录入第一条。</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 新增 / 编辑（底部栏录入，弹窗仅用于编辑） -->
+<div class="mask" id="dlgAdd">
+    <div class="dlg">
+        <h3 id="addTitle">编辑来文</h3>
+        <form method="post" action="{{ url_for('keshi.add') }}" id="addForm">
+            <input type="hidden" name="back_state" value="{{ state }}">
+            <div class="body">
+                <div class="row2">
+                    <div class="fld">
+                        <label>送达科室时间 <span style="color:#e74c3c;">*</span></label>
+                        <input type="datetime-local" name="songda" id="f_songda" value="{{ now }}" required>
+                        <div class="hint">批文送到综合二科的时点，默认当前时间，可回填当日更早时点。</div>
+                    </div>
+                    <div class="fld" style="max-width:150px;">
+                        <label>时限（天）</label>
+                        <input type="number" name="xianshi_tianshu" id="f_days" min="0" max="365" value="{{ cfg.days }}">
+                        <div class="hint">留空取默认 {{ cfg.days }} 天。</div>
+                    </div>
+                </div>
+                <div class="row2">
+                    <div class="fld">
+                        <label>来文机关</label>
+                        <input type="text" name="laiwen_jiguan" id="f_jiguan" list="jiguan_list" placeholder="如：市发改委">
+                    </div>
+                    <div class="fld">
+                        <label>文号</label>
+                        <input type="text" name="wenhao" id="f_wenhao" placeholder="如：DBM685" autocomplete="off">
+                        <div class="hint">列表以文号区分记录，建议必填。</div>
+                        <div id="f_wenhao_tip" style="display:none; margin-top:6px; padding:7px 10px; border-radius:6px; font-size:12px; background:#fffbe8; border:1px solid #f3e3a8; color:#8a6d1f;"></div>
+                    </div>
+                </div>
+                <div class="fld">
+                    <label>文件标题</label>
+                    <textarea name="file_content" id="f_title" placeholder="关于……的通知"></textarea>
+                </div>
+                <div class="fld">
+                    <label>备注</label>
+                    <input type="text" name="beizhu" id="f_beizhu" placeholder="可留空">
+                </div>
+            </div>
+            <div class="foot">
+                <button type="button" class="btn btn-ghost" onclick="closeDlg('dlgAdd')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 送签 -->
+<div class="mask" id="dlgSend">
+    <div class="dlg" style="width:460px;">
+        <h3>送签</h3>
+        <form method="post" id="sendForm">
+            <input type="hidden" name="back_state" value="{{ state }}">
+            <div class="body">
+                <div class="rule-box" style="margin-bottom:14px;">送签后该记录停止计时，转入「已送签」。</div>
+                <div class="fld">
+                    <label>送签时间</label>
+                    <input type="datetime-local" name="songqian_shijian" id="f_sendtime" value="{{ now }}">
+                </div>
+            </div>
+            <div class="foot">
+                <button type="button" class="btn btn-ghost" onclick="closeDlg('dlgSend')">取消</button>
+                <button type="submit" class="btn btn-primary">确认送签</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 转签批 -->
+<div class="mask" id="dlgPishi">
+    <div class="dlg" style="width:560px;">
+        <h3>转签批 · <span id="pishiName" style="font-weight:400;font-size:14px;color:#8792a0;"></span></h3>
+        <form method="post" id="pishiForm">
+            <input type="hidden" name="back_state" value="{{ state }}">
+            <div class="body">
+                <div class="rule-box" style="margin-bottom:14px;">
+                    将写入领导签批台账：同文号已存在时<b>只关联、不重复新建</b>。
+                </div>
+                <div class="fld">
+                    <label>领导批示</label>
+                    <textarea name="lingdao_pishi" placeholder="如：请××同志阅处。"></textarea>
+                </div>
+                <div class="fld">
+                    <label>批示日期</label>
+                    <input type="date" name="pishi_date" value="{{ today }}">
+                </div>
+            </div>
+            <div class="foot">
+                <button type="button" class="btn btn-ghost" onclick="closeDlg('dlgPishi')">取消</button>
+                <button type="submit" class="btn btn-primary">写入签批台账</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 期限设置 -->
+<div class="mask" id="dlgSet">
+    <div class="dlg" style="width:560px;">
+        <h3>期限设置</h3>
+        <form method="post" action="{{ url_for('keshi.settings') }}">
+            <input type="hidden" name="back_state" value="{{ state }}">
+            <div class="body">
+                <div class="row2">
+                    <div class="fld">
+                        <label>默认时限（天）</label>
+                        <input type="number" name="days" min="0" max="365" value="{{ cfg.days }}">
+                    </div>
+                    <div class="fld">
+                        <label>预警提前量（天）</label>
+                        <input type="number" name="lead" min="0" max="30" value="{{ cfg.lead }}">
+                    </div>
+                </div>
+                <div class="fld">
+                    <label>计时方式</label>
+                    <select name="mode">
+                        <option value="natural" {{ 'selected' if cfg.mode == 'natural' }}>自然日（默认）</option>
+                        <option value="workday" {{ 'selected' if cfg.mode == 'workday' }}>工作日（跳过周末与节假日）</option>
+                    </select>
+                </div>
+                <div class="fld">
+                    <label>节假日（仅工作日模式使用）</label>
+                    <textarea name="holidays" placeholder="每行一个日期，如 2026-10-01">{{ cfg.holidays }}</textarea>
+                    <div class="hint">当前规则：到期当日转黄（预警），超期转红（警告）。预警提前量设为 0 即「到期当日预警」；设为 3 则从剩余 3 天起即为黄色。</div>
+                </div>
+            </div>
+            <div class="foot">
+                <button type="button" class="btn btn-ghost" onclick="closeDlg('dlgSet')">取消</button>
+                <button type="submit" class="btn btn-primary">保存设置</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<datalist id="jiguan_list"></datalist>
+
+<!-- ===== 固定底部新增栏 ===== -->
+<div class="fixed-bottom-bar">
+    <div class="fixed-new-row" id="fixedNewRow">
+        <span class="f-cap">送达</span>
+        <input class="f-songda" type="datetime-local" id="fx_songda" title="送达科室时间">
+        <span class="f-cap">时限</span>
+        <input class="f-days" type="number" id="fx_days" min="0" max="365" title="时限（天），留空取默认">
+        <input class="f-jiguan" type="text" id="fx_jiguan" placeholder="来文机关" autocomplete="off">
+        <input class="f-wenhao" type="text" id="fx_wenhao" placeholder="文号" autocomplete="off">
+        <input class="f-content" type="text" id="fx_content" placeholder="文件标题" autocomplete="off">
+        <input class="f-beizhu" type="text" id="fx_beizhu" placeholder="备注" autocomplete="off">
+        <button class="btn-add-row" id="fxSaveBtn" onclick="saveFixedNewRow()">保存</button>
+    </div>
+    <div class="fixed-tip" id="fx_wenhao_tip"></div>
+</div>
+
+<script>
+function openDlg(id) { document.getElementById(id).classList.add('on'); }
+function closeDlg(id) { document.getElementById(id).classList.remove('on'); }
+
+function nowLocal() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+        'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+var editingId = null;
+
+function checkWenhao() {
+    var wh = document.getElementById('f_wenhao').value.trim();
+    var tip = document.getElementById('f_wenhao_tip');
+    if (!wh) { tip.style.display = 'none'; return; }
+    var url = '{{ url_for("keshi.wenhao_count") }}?wenhao=' + encodeURIComponent(wh);
+    if (editingId) url += '&exclude=' + editingId;
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.count) { tip.style.display = 'none'; return; }
+        tip.textContent = '提示：文号 ' + wh + ' 已登记 ' + d.count + ' 条记录' +
+            (d.last_songda ? '，最近送达 ' + d.last_songda : '') + '，保存不会被阻断。';
+        tip.style.display = 'block';
+    }).catch(function () { tip.style.display = 'none'; });
+}
+document.getElementById('f_wenhao').addEventListener('input', checkWenhao);
+document.getElementById('f_wenhao').addEventListener('blur', checkWenhao);
+
+// ===== 底部新增栏 =====
+function resetFixedRow() {
+    document.getElementById('fx_songda').value = nowLocal();
+    document.getElementById('fx_days').value = "{{ cfg.days }}";
+    ['fx_jiguan', 'fx_wenhao', 'fx_content', 'fx_beizhu'].forEach(function (k) {
+        document.getElementById(k).value = '';
+    });
+    hideFxTip();
+}
+
+function showFxTip(text) {
+    var tip = document.getElementById('fx_wenhao_tip');
+    tip.textContent = text;
+    tip.style.display = 'block';
+}
+function hideFxTip() { document.getElementById('fx_wenhao_tip').style.display = 'none'; }
+
+function checkFxWenhao() {
+    var wh = document.getElementById('fx_wenhao').value.trim();
+    if (!wh) { hideFxTip(); return; }
+    var url = '{{ url_for("keshi.wenhao_count") }}?wenhao=' + encodeURIComponent(wh);
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.count) {
+            showFxTip('提示：文号 ' + wh + ' 已登记 ' + d.count + ' 条记录' +
+                (d.last_songda ? '，最近送达 ' + d.last_songda : '') + '，保存不会被阻断。');
+        } else { hideFxTip(); }
+    }).catch(function () { hideFxTip(); });
+}
+document.getElementById('fx_wenhao').addEventListener('input', checkFxWenhao);
+document.getElementById('fx_wenhao').addEventListener('blur', checkFxWenhao);
+
+function saveFixedNewRow() {
+    var btn = document.getElementById('fxSaveBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner"></span>';
+    fetch('{{ url_for("keshi.add_ajax") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            songda: document.getElementById('fx_songda').value,
+            xianshi_tianshu: document.getElementById('fx_days').value,
+            laiwen_jiguan: document.getElementById('fx_jiguan').value.trim(),
+            wenhao: document.getElementById('fx_wenhao').value.trim(),
+            file_content: document.getElementById('fx_content').value.trim(),
+            beizhu: document.getElementById('fx_beizhu').value.trim()
+        })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (!d.ok) {
+            btn.disabled = false;
+            btn.innerHTML = '保存';
+            showFxTip('保存失败：' + (d.err || '未知错误'));
+            return;
+        }
+        resetFixedRow();
+        window.location.reload();
+    })
+    .catch(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = '保存';
+        showFxTip('保存失败：' + err.message);
+    });
+}
+resetFixedRow();
+
+function openEdit(r) {
+    editingId = r.id;
+    document.getElementById('addTitle').textContent = '编辑来文 · ' + (r.wenhao || '无文号');
+    document.getElementById('addForm').action = '/keshi/' + r.id + '/edit';
+    document.getElementById('f_songda').value = r.songda_input || nowLocal();
+    document.getElementById('f_days').value = r.xianshi_tianshu;
+    document.getElementById('f_jiguan').value = r.laiwen_jiguan || '';
+    document.getElementById('f_wenhao').value = r.wenhao || '';
+    document.getElementById('f_title').value = r.file_content || '';
+    document.getElementById('f_beizhu').value = r.beizhu || '';
+    checkWenhao();
+    openDlg('dlgAdd');
+}
+
+function openSend(id, name) {
+    document.getElementById('sendForm').action = '/keshi/' + id + '/send';
+    document.getElementById('f_sendtime').value = nowLocal();
+    openDlg('dlgSend');
+}
+
+function openPishi(id, name) {
+    document.getElementById('pishiForm').action = '/keshi/' + id + '/pishi';
+    document.getElementById('pishiName').textContent = name || '';
+    openDlg('dlgPishi');
+}
+
+function openSettings() { openDlg('dlgSet'); }
+
+document.querySelectorAll('.mask').forEach(function (m) {
+    m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('on'); });
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('.mask.on').forEach(function (m) { m.classList.remove('on'); });
+});
+</script>
+</body>
+</html>

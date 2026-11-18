@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% if row %}编辑{% else %}新增{% endif %}公文</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        .container {
+            max-width: 950px;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: visible !important;
+            height: auto;
+        }
+        h2 { color: #2c3e50; margin-top: 0; }
+
+        .form-group {
+            margin-bottom: 14px;
+            display: flex;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            overflow: visible !important;
+            position: relative;
+        }
+        .form-group label {
+            width: 100px;
+            font-weight: bold;
+            flex-shrink: 0;
+            padding-top: 6px;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .form-group textarea {
+            height: 50px;
+            resize: vertical;
+        }
+        .form-group .hint {
+            color: #888;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .btn {
+            padding: 8px 25px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .back {
+            margin-right: 15px;
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        .current-attachment {
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+        .current-attachment a { color: #2980b9; }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            overflow: visible !important;
+        }
+        .col-half {
+            flex: 1;
+            min-width: 200px;
+            overflow: visible !important;
+        }
+        .xuhao-display {
+            background: #e9ecef;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .smart-select-group {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 280px;
+            position: relative;
+            overflow: visible !important;
+        }
+        .smart-select-wrapper {
+            flex: 1;
+            position: relative;
+            min-width: 180px;
+            overflow: visible !important;
+        }
+        .smart-select-wrapper input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            height: 34px;
+        }
+        .smart-select-wrapper .dropdown-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 999999 !important;
+            display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .smart-select-wrapper .dropdown-list.show { display: block; }
+
+        .dropdown-alpha {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1px;
+            padding: 4px 6px;
+            background: #f5f7fa;
+            border-bottom: 1px solid #e9ecef;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+        .dropdown-alpha .letter {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            line-height: 22px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #3498db;
+            cursor: pointer;
+            border-radius: 2px;
+            user-select: none;
+        }
+        .dropdown-alpha .letter:hover {
+            background: #3498db;
+            color: white;
+        }
+
+        .smart-select-wrapper .dropdown-list .item {
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .smart-select-wrapper .dropdown-list .item:hover { background: #e9ecef; }
+        .smart-select-wrapper .dropdown-list .item.selected {
+            background: #3498db;
+            color: white;
+        }
+        .smart-select-wrapper .dropdown-list .no-result {
+            padding: 10px 12px;
+            color: #888;
+            text-align: center;
+        }
+
+        .dept-select-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            min-height: 38px;
+            flex: 1;
+            min-width: 200px;
+            background: white;
+            cursor: text;
+            position: relative;
+            overflow: visible !important;
+        }
+        .dept-select-container:focus-within {
+            border-color: #3498db;
+            outline: none;
+        }
+        .dept-tag-item {
+            display: inline-flex;
+            align-items: center;
+            background: #e9ecef;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin: 2px;
+        }
+        .dept-tag-item .remove {
+            cursor: pointer;
+            margin-left: 4px;
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .dept-tag-item .remove:hover { color: #c0392b; }
+
+        .dept-select-container input {
+            border: none;
+            outline: none;
+            flex: 1;
+            min-width: 80px;
+            padding: 4px;
+            height: 28px;
+            background: transparent;
+        }
+        .dept-select-container input:focus {
+            border: none;
+            box-shadow: none;
+        }
+
+        .dept-select-container .dropdown-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 999999 !important;
+            display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            margin-top: 2px;
+        }
+        .dept-select-container .dropdown-list.show { display: block; }
+        .dept-select-container .dropdown-list .item {
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .dept-select-container .dropdown-list .item:hover { background: #e9ecef; }
+
+        .color-hint {
+            font-size: 11px;
+            color: #888;
+            margin-left: 8px;
+        }
+
+        .container,
+        .form-row,
+        .col-half,
+        .form-group,
+        .smart-select-group,
+        .smart-select-wrapper,
+        .dept-select-container {
+            overflow: visible !important;
+        }
+
+        .container {
+            min-height: auto;
+            height: auto;
+        }
+        form {
+            height: auto;
+            overflow: visible;
+        }
+        hr {
+            margin: 20px 0;
+        }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            z-index: 9999999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            animation: toastIn 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: default;
+        }
+        .toast .toast-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0 4px;
+            line-height: 1;
+        }
+        .toast .toast-close:hover { color: white; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        .toast.warning { background: #f39c12; }
+        .toast.info { background: #3498db; }
+        .toast.out { animation: toastOut 0.4s ease forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 15px; }
+            .form-group label { width: 80px; font-size: 13px; }
+            .toast-container { top: 75px; right: 10px; max-width: calc(100% - 20px); }
+            .toast { font-size: 13px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <h2>{% if row %}✏️ 编辑公文{% else %}📝 新增公文{% endif %}</h2>
+    <form method="POST" enctype="multipart/form-data" id="mainForm">
+        <div class="form-row">
+            <div class="col-half">
+                <div class="form-group">
+                    <label>序号</label>
+                    {% if row %}
+                        <span class="xuhao-display">{{ row.xuhao }}</span>
+                        <input type="hidden" name="xuhao" value="{{ row.xuhao }}">
+                    {% else %}
+                        <span class="xuhao-display">{{ next_xuhao }}</span>
+                        <input type="hidden" name="xuhao" value="{{ next_xuhao }}">
+                    {% endif %}
+                    <span class="hint">自动生成</span>
+                </div>
+                <div class="form-group">
+                    <label>文件时间</label>
+                    <input type="date" name="file_time" value="{{ row.file_time or today }}">
+                </div>
+                <div class="form-group">
+                    <label>来文机关</label>
+                    <div class="smart-select-group">
+                        <div class="smart-select-wrapper" id="unitSelect">
+                            <input type="text" id="unitInput" name="laiwen_jiguan" placeholder="输入或选择来文机关" autocomplete="off" value="{{ row.laiwen_jiguan or '' }}">
+                            <div class="dropdown-list" id="unitDropdown"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>文号</label>
+                    <input type="text" name="wenhao" value="{{ row.wenhao or '' }}">
+                </div>
+                <div class="form-group">
+                    <label>文件内容</label>
+                    <textarea name="file_content">{{ row.file_content or '' }}</textarea>
+                </div>
+            </div>
+            <div class="col-half">
+                <div class="form-group">
+                    <label>领导批示</label>
+                    <textarea name="lingdao_pishi">{{ row.lingdao_pishi or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>批示日期</label>
+                    <input type="date" name="pishi_date" value="{{ row.pishi_date or today }}">
+                </div>
+                <div class="form-group">
+                    <label>状态情况</label>
+                    <select name="zhuangtai" id="statusSelect">
+                        <option value="已办结" {% if row and row.zhuangtai == '已办结' %}selected{% endif %}>已办结</option>
+                        <option value="推进中" {% if row and row.zhuangtai == '推进中' %}selected{% endif %}>推进中</option>
+                        <option value="存在问题" {% if row and row.zhuangtai == '存在问题' %}selected{% endif %}>存在问题</option>
+                        <option value="忽略" {% if row and row.zhuangtai == '忽略' %}selected{% endif %}>忽略</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>责任部门</label>
+                    <div style="position:relative; flex:1; min-width:200px; overflow:visible;">
+                        <div class="dept-select-container" id="deptContainer">
+                            <div id="deptTags" style="display:inline-flex; flex-wrap:wrap; gap:3px;"></div>
+                            <input type="text" id="deptInput" placeholder="输入或选择责任部门" autocomplete="off">
+                            <div class="dropdown-list" id="deptDropdown"></div>
+                        </div>
+                        <input type="hidden" name="zeren_bumen" id="deptHidden" value="{{ row.zeren_bumen or '' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>一次要账</label>
+                    <textarea name="yici_yaozhang" id="yiciText" style="background-color: {{ row.yici_color or 'white' }};">{{ row.yici_yaozhang or '' }}</textarea>
+                    <span class="color-hint">{% if row.yici_color == '#ffeb3b' %}⚠️ 超过3天未催办{% elif row.yici_color == '#ff6b6b' %}🔴 问题事项超过3天未解决{% elif row.yici_color == '#ffa500' %}🟠 已催办，请确认是否办结{% endif %}</span>
+                </div>
+                <div class="form-group">
+                    <label>二次要账</label>
+                    <textarea name="erci_yaozhang" id="erciText" style="background-color: {{ row.erci_color or 'white' }};">{{ row.erci_yaozhang or '' }}</textarea>
+                    <span class="color-hint">{% if row.erci_color == '#ffeb3b' %}⚠️ 超过6天未二次催办{% elif row.erci_color == '#ff6b6b' %}🔴 问题事项超过3天未解决{% elif row.erci_color == '#ffa500' %}🟠 已催办，请确认是否办结{% endif %}</span>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea name="beizhu">{{ row.beizhu or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        <hr style="margin: 20px 0;">
+        <div class="form-group">
+            <label>📎 附件</label>
+            <input type="file" name="attachment">
+            <span class="hint">支持 PDF、Word、Excel、图片、压缩包等</span>
+        </div>
+        {% if row and row.attachment_name %}
+        <div class="current-attachment">
+            <strong>当前附件：</strong>
+            <a href="{{ url_for('gongwen.download', filename=row.attachment_path) }}" target="_blank">📄 {{ row.attachment_name }}</a>
+            <span style="color:#888;font-size:12px;">({{ row.file_size or '' }})</span>
+            <a href="{{ url_for('gongwen.delete_attachment', id=row.id) }}" class="btn btn-danger btn-sm" onclick="return confirm('确定删除附件吗？')" style="margin-left:15px;">删除附件</a>
+            <br><span style="color:#888;font-size:12px;">💡 重新上传将替换旧文件</span>
+        </div>
+        {% endif %}
+        <div style="margin-top:25px;">
+            <button type="submit" class="btn btn-success" id="saveBtn">💾 保存</button>
+            <a href="{{ url_for('gongwen.index') }}" class="back">← 返回列表</a>
+        </div>
+    </form>
+</div>
+
+<!-- Toast容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// Toast
+// ============================================================
+function showToast(message, type) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'info');
+    toast.innerHTML = message + '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+    container.appendChild(toast);
+
+    var duration = (type === 'error') ? 5000 : (type === 'warning' ? 4000 : 3000);
+    setTimeout(function() {
+        toast.classList.add('out');
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 500);
+    }, duration);
+}
+
+// ============================================================
+// 拼音数据
+// ============================================================
+const pinyinMap = {{ pinyin_map|tojson }};
+const fullPinyinMap = {{ full_pinyin_map|tojson }};
+const allDepts = {{ departments|tojson }};
+
+// ============================================================
+// 来文机关智能下拉
+// ============================================================
+class SmartSelect {
+    constructor(inputId, dropdownId, data) {
+        this.input = document.getElementById(inputId);
+        this.dropdown = document.getElementById(dropdownId);
+        this.data = data || [];
+        this.filteredData = this.data;
+        this.selectedIndex = -1;
+        this.init();
+    }
+    init() {
+        this.input.addEventListener('input', () => { this.filter(); this.showDropdown(); });
+        this.input.addEventListener('focus', () => { this.filter(); this.showDropdown(); });
+        this.input.addEventListener('blur', () => { setTimeout(() => this.hideDropdown(), 200); });
+        this.input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (this.selectedIndex >= 0 && this.selectedIndex < this.filteredData.length) {
+                    this.selectItem(this.filteredData[this.selectedIndex]);
+                }
+                this.hideDropdown();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                this.selectedIndex = Math.min(this.selectedIndex + 1, this.filteredData.length - 1);
+                this.highlightItem();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                this.selectedIndex = Math.max(this.selectedIndex - 1, -1);
+                this.highlightItem();
+            } else if (e.key === 'Escape') {
+                this.hideDropdown();
+            }
+        });
+        document.addEventListener('click', (e) => {
+            if (!this.input.parentElement.contains(e.target)) this.hideDropdown();
+        });
+        this.filter();
+    }
+    filter() {
+        var query = this.input.value.trim().toLowerCase();
+        if (!query) {
+            this.filteredData = this.data;
+        } else {
+            this.filteredData = this.data.filter(function(item) {
+                if (item.toLowerCase().includes(query)) return true;
+                if ((pinyinMap[item] || '').toLowerCase().includes(query)) return true;
+                if ((fullPinyinMap[item] || '').toLowerCase().includes(query)) return true;
+                return false;
+            });
+        }
+        this.selectedIndex = -1;
+        this.renderDropdown();
+    }
+    renderDropdown() {
+        this.dropdown.innerHTML = '';
+        if (this.filteredData.length > 0) {
+            var alphaBar = document.createElement('div');
+            alphaBar.className = 'dropdown-alpha';
+            var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (var i = 0; i < letters.length; i++) {
+                var ch = letters[i];
+                var span = document.createElement('span');
+                span.className = 'letter';
+                span.textContent = ch;
+                span.dataset.letter = ch;
+                span.addEventListener('mousedown', (function(c) {
+                    return function(e) { e.preventDefault(); this.scrollToLetter(c); };
+                })(ch));
+                alphaBar.appendChild(span);
+            }
+            this.dropdown.appendChild(alphaBar);
+        }
+        if (this.filteredData.length === 0) {
+            var div = document.createElement('div');
+            div.className = 'no-result';
+            div.textContent = '没有匹配项，按保存将自动创建';
+            this.dropdown.appendChild(div);
+        } else {
+            var self = this;
+            this.filteredData.forEach(function(item, index) {
+                var div = document.createElement('div');
+                div.className = 'item';
+                div.textContent = item;
+                div.dataset.index = index;
+                div.addEventListener('mousedown', function(e) { e.preventDefault(); self.selectItem(item); self.hideDropdown(); });
+                div.addEventListener('mouseenter', function() { self.selectedIndex = index; self.highlightItem(); });
+                self.dropdown.appendChild(div);
+            });
+        }
+        this.highlightItem();
+    }
+    highlightItem() {
+        var items = this.dropdown.querySelectorAll('.item');
+        var self = this;
+        items.forEach(function(el, idx) {
+            el.classList.toggle('selected', idx === self.selectedIndex);
+            if (idx === self.selectedIndex) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+    selectItem(item) {
+        this.input.value = item;
+        this.filter();
+        this.hideDropdown();
+    }
+    showDropdown() { this.dropdown.classList.add('show'); this.renderDropdown(); }
+    hideDropdown() { this.dropdown.classList.remove('show'); }
+    scrollToLetter(letter) {
+        var lowerLetter = letter.toLowerCase();
+        var self = this;
+        for (var i = 0; i < this.filteredData.length; i++) {
+            var item = this.filteredData[i];
+            var pinyin = pinyinMap[item] || '';
+            if (pinyin && pinyin.charAt(0).toLowerCase() === lowerLetter) {
+                self.selectedIndex = i;
+                self.renderDropdown();
+                self.showDropdown();
+                var items = self.dropdown.querySelectorAll('.item');
+                if (items[i]) {
+                    items[i].scrollIntoView({ block: 'center' });
+                    items[i].style.background = '#cce5ff';
+                    setTimeout(function() { items[i].style.background = ''; }, 800);
+                }
+                return;
+            }
+        }
+        var noResult = this.dropdown.querySelector('.no-result');
+        if (noResult) {
+            noResult.textContent = '没有以 "' + letter + '" 开头的选项';
+            setTimeout(function() { noResult.textContent = '没有匹配项，按保存将自动创建'; }, 1500);
+        }
+    }
+}
+
+// ============================================================
+// 责任部门多选
+// ============================================================
+var deptSelected = [];
+function renderDeptTags() {
+    var container = document.getElementById('deptTags');
+    container.innerHTML = '';
+    deptSelected.forEach(function(item, idx) {
+        var span = document.createElement('span');
+        span.className = 'dept-tag-item';
+        span.innerHTML = item + ' <span class="remove" data-idx="' + idx + '">×</span>';
+        span.querySelector('.remove').addEventListener('click', function(e) {
+            e.stopPropagation();
+            deptSelected.splice(parseInt(this.dataset.idx), 1);
+            renderDeptTags();
+            updateDeptHidden();
+        });
+        container.appendChild(span);
+    });
+}
+function updateDeptHidden() {
+    document.getElementById('deptHidden').value = deptSelected.join('；');
+}
+function filterDeptDropdown() {
+    var query = document.getElementById('deptInput').value.trim().toLowerCase();
+    var dropdown = document.getElementById('deptDropdown');
+    dropdown.innerHTML = '';
+    var available = allDepts.filter(function(item) {
+        if (deptSelected.includes(item)) return false;
+        if (!query) return true;
+        if (item.toLowerCase().includes(query)) return true;
+        if ((pinyinMap[item] || '').toLowerCase().includes(query)) return true;
+        if ((fullPinyinMap[item] || '').toLowerCase().includes(query)) return true;
+        return false;
+    });
+    if (available.length === 0) {
+        var div = document.createElement('div');
+        div.className = 'no-result';
+        div.textContent = query ? '没有匹配项，按回车添加' : '已全部选择';
+        dropdown.appendChild(div);
+    } else {
+        available.forEach(function(item) {
+            var div = document.createElement('div');
+            div.className = 'item';
+            div.textContent = item;
+            div.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                if (!deptSelected.includes(item)) {
+                    deptSelected.push(item);
+                    renderDeptTags();
+                    updateDeptHidden();
+                    document.getElementById('deptInput').value = '';
+                    filterDeptDropdown();
+                    document.getElementById('deptDropdown').classList.remove('show');
+                }
+            });
+            dropdown.appendChild(div);
+        });
+    }
+}
+document.getElementById('deptInput').addEventListener('input', function() {
+    filterDeptDropdown();
+    document.getElementById('deptDropdown').classList.add('show');
+});
+document.getElementById('deptInput').addEventListener('focus', function() {
+    filterDeptDropdown();
+    document.getElementById('deptDropdown').classList.add('show');
+});
+document.getElementById('deptInput').addEventListener('blur', function() {
+    setTimeout(function() { document.getElementById('deptDropdown').classList.remove('show'); }, 200);
+});
+document.getElementById('deptInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        var val = this.value.trim();
+        if (val && !deptSelected.includes(val)) {
+            deptSelected.push(val);
+            renderDeptTags();
+            updateDeptHidden();
+            this.value = '';
+            filterDeptDropdown();
+        }
+    }
+});
+document.addEventListener('click', function(e) {
+    var container = document.getElementById('deptContainer');
+    if (!container.contains(e.target)) {
+        document.getElementById('deptDropdown').classList.remove('show');
+    }
+});
+
+var initialDepts = "{{ (row.zeren_bumen or '') }}";
+if (initialDepts) {
+    deptSelected = initialDepts.split('；').filter(function(s) { return s.trim(); });
+    renderDeptTags();
+    updateDeptHidden();
+}
+
+var unitData = {{ units|tojson }};
+var unitSelect = new SmartSelect('unitInput', 'unitDropdown', unitData);
+
+// ============================================================
+// 表单提交拦截：文号（电报号）查重 + 二次要账弹窗
+// 关键点：编辑场景下，如果文号没变（只改状态/改二次要账），跳过查重
+// ============================================================
+var __formSubmitted = false;
+
+document.getElementById('mainForm').addEventListener('submit', function(e) {
+    var form = this;
+    if (__formSubmitted) return;  // 已放行，正常提交
+
+    e.preventDefault();
+
+    var wenhao = (form.querySelector('input[name="wenhao"]').value || '').trim();
+    var excludeId = "{{ row.id if row else '' }}";
+    var originalWenhao = "{{ row.wenhao if row else '' }}";
+
+    var doSave = function() {
+        __formSubmitted = true;
+        form.submit();
+    };
+
+    var doCheckWenhao = function(next) {
+        if (!wenhao) { next(); return; }
+        // 编辑场景：文号没变 → 直接放行，不查重
+        if (excludeId && wenhao === originalWenhao) { next(); return; }
+
+        var fd = new FormData();
+        fd.append('wenhao', wenhao);
+        fd.append('scope', 'gongwen');
+        if (excludeId) fd.append('exclude_id', excludeId);
+
+        fetch('/api/check_duplicate', { method: 'POST', body: fd })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.duplicate) {
+                    showToast('⚠️ 文号「' + wenhao + '」已存在：' + d.tip + '，不能重复添加', 'error');
+                    return;
+                }
+                next();
+            })
+            .catch(function() { next(); });  // 接口异常不阻塞
+    };
+
+    {% if row %}
+    // 规则8：二次要账有内容 + 状态为存在问题 → 弹窗
+    var status = document.getElementById('statusSelect').value;
+    var erciText = document.getElementById('erciText').value.trim();
+    var originalErci = "{{ row.erci_yaozhang or '' }}";
+    if (status === '存在问题' && erciText && erciText !== originalErci) {
+        if (confirm('二次要账已填写，是否将状态改为「已办结」？')) {
+            document.getElementById('statusSelect').value = '已办结';
+        }
+        doCheckWenhao(doSave);
+        return;
+    }
+    {% endif %}
+
+    doCheckWenhao(doSave);
+});
+</script>
+</body>
+</html>

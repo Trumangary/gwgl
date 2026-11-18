@@ -1,0 +1,17 @@
+[Unit]
+Description=公文督办系统
+After=network.target
+
+[Service]
+Type=simple
+User=gwgl
+WorkingDirectory=/opt/gwgl
+Environment="PATH=/opt/gwgl/venv/bin"
+ExecStart=/opt/gwgl/venv/bin/python /opt/gwgl/main.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

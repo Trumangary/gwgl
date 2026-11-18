@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% if row %}编辑{% else %}新增{% endif %}审计台账</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; margin-top: 0; }
+        .form-group { margin-bottom: 12px; display: flex; align-items: flex-start; flex-wrap: wrap; }
+        .form-group label { width: 140px; font-weight: bold; flex-shrink: 0; padding-top: 7px; font-size: 14px; }
+        .form-group input, .form-group textarea, .form-group select {
+            padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; flex: 1; min-width: 200px; font-size: 14px;
+        }
+        .form-group textarea { height: 68px; resize: vertical; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            border-color: #3498db; outline: none; box-shadow: 0 0 0 3px rgba(52,152,219,0.12);
+        }
+        .btn { padding: 8px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; text-decoration: none; color: white; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .btn-outline { background: transparent; color: #3498db; border: 1px solid #3498db; }
+        .btn-outline:hover { background: #3498db; color: white; }
+        .back { margin-right: 15px; color: #3498db; text-decoration: none; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .col-half { flex: 1; min-width: 300px; }
+        .xuhao-display { background: #e9ecef; padding: 6px 14px; border-radius: 4px; font-weight: bold; color: #2c3e50; }
+        .hint { color: #888; font-size: 12px; margin-left: 10px; padding-top: 8px; }
+        .section-title {
+            font-size: 14px; font-weight: 700; color: #2c3e50; margin: 18px 0 8px 0;
+            padding-left: 8px; border-left: 4px solid #3498db;
+        }
+        .unit-tip { color: #95a5a6; font-size: 12px; padding-top: 8px; margin-left: 8px; }
+
+        .toast-container { position: fixed; top: 90px; right: 20px; z-index: 9999999; display: flex; flex-direction: column; gap: 10px; max-width: 400px; width: 100%; }
+        .toast { padding: 14px 20px; border-radius: 8px; color: white; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.15); animation: toastIn 0.4s ease; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .toast .toast-close { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        .toast.info { background: #3498db; }
+        .toast.out { animation: toastOut 0.4s ease forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+
+        @media (max-width: 640px) {
+            .container { padding: 15px; }
+            .form-group label { width: 100px; font-size: 13px; }
+            .col-half { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <h2>{% if row %}✏️ 编辑台账记录{% else %}📝 新增台账记录{% endif %}</h2>
+
+    <form method="POST" id="mainForm">
+        <div class="section-title">一、来文与登记信息</div>
+        <div class="form-row">
+            <div class="col-half">
+                <div class="form-group">
+                    <label>序号</label>
+                    {% if row %}
+                        <input type="number" name="xuhao" value="{{ row.xuhao or '' }}" style="flex:0 0 120px;min-width:100px;">
+                    {% else %}
+                        <span class="xuhao-display">{{ next_xuhao }}</span>
+                        <input type="hidden" name="xuhao" value="{{ next_xuhao }}">
+                        <span class="hint">自动生成</span>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label>来文机关</label>
+                    <input type="text" name="laiwen_jiguan" value="{{ row.laiwen_jiguan or '' }}" placeholder="如：示例县交通运输局">
+                </div>
+                <div class="form-group">
+                    <label>收文时间</label>
+                    <input type="date" name="shouwen_time" value="{{ row.shouwen_time or today }}">
+                </div>
+                <div class="form-group">
+                    <label>登记时间</label>
+                    <input type="date" name="dengji_time" value="{{ row.dengji_time or today }}">
+                </div>
+                <div class="form-group">
+                    <label>业务类型</label>
+                    <select name="audit_type" id="auditType">
+                        {% for key, info in audit_types.items() %}
+                            <option value="{{ key }}" {% if (row and row.audit_type == key) or (not row and key == 'budget') %}selected{% endif %}>
+                                {{ info.label }}（{{ info.stage }}·{{ info.unit }}）
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>文号</label>
+                    <input type="text" name="wenhao" id="wenhaoInput" value="{{ row.wenhao or '预算评审结果审核表' }}" placeholder="如：预算评审结果审核表">
+                </div>
+                <div class="form-group">
+                    <label>审核方</label>
+                    <input type="text" name="shenhe_unit" id="shenheUnitInput" value="{{ row.shenhe_unit or '示例县财政局' }}">
+                </div>
+            </div>
+
+            <div class="col-half">
+                <div class="form-group">
+                    <label>申请/建设单位</label>
+                    <input type="text" name="apply_unit" value="{{ row.apply_unit or '' }}" placeholder="预算评审填申请单位，结算监督填建设单位">
+                </div>
+                <div class="form-group">
+                    <label>项目名称</label>
+                    <input type="text" name="project_name" value="{{ row.project_name or '' }}">
+                </div>
+                <div class="form-group">
+                    <label>资金来源</label>
+                    <input type="text" name="fund_source" value="{{ row.fund_source or '' }}" placeholder="如：一般债券 / 省级专项 / 捐赠资金">
+                </div>
+                <div class="form-group">
+                    <label>项目内容</label>
+                    <textarea name="project_content">{{ row.project_content or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>领导批示</label>
+                    <textarea name="lingdao_pishi">{{ row.lingdao_pishi or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">二、金额信息（单位：万元，系统按元存储）</div>
+        <div class="form-row">
+            <div class="col-half">
+                <div class="form-group">
+                    <label>概算审批金额</label>
+                    <input type="number" step="0.000001" name="gaisuan_amount" value="{{ row.gaisuan_amount_wan if row.gaisuan_amount_wan is not none else '' }}">
+                    <span class="unit-tip">万元</span>
+                </div>
+                <div class="form-group">
+                    <label>合同总金额</label>
+                    <input type="number" step="0.000001" name="contract_amount" value="{{ row.contract_amount_wan if row.contract_amount_wan is not none else '' }}">
+                    <span class="unit-tip">万元</span>
+                </div>
+                <div class="form-group">
+                    <label>报审金额</label>
+                    <input type="number" step="0.000001" name="baoshen_amount" id="baoshenInput" value="{{ row.baoshen_amount_wan if row.baoshen_amount_wan is not none else '' }}">
+                    <span class="unit-tip">万元</span>
+                </div>
+            </div>
+            <div class="col-half">
+                <div class="form-group">
+                    <label>审减金额</label>
+                    <input type="number" step="0.000001" name="shenjian_amount" id="shenjianInput" value="{{ row.shenjian_amount_wan if row.shenjian_amount_wan is not none else '' }}">
+                    <span class="unit-tip">万元</span>
+                </div>
+                <div class="form-group">
+                    <label>审定金额</label>
+                    <input type="number" step="0.000001" name="shending_amount" value="{{ row.shending_amount_wan if row.shending_amount_wan is not none else '' }}">
+                    <span class="unit-tip">万元</span>
+                </div>
+                <div class="form-group">
+                    <label>审减率</label>
+                    <span id="ratePreview" style="padding-top:7px;color:#2c3e50;font-weight:700;">—</span>
+                    <span class="hint">审减 ÷ 报审，自动计算</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>备注</label>
+            <textarea name="beizhu" style="height:50px;">{{ row.beizhu or '' }}</textarea>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button type="submit" class="btn btn-success">💾 保存</button>
+            <a href="{{ url_for('audit.index') }}" class="back">← 返回台账</a>
+        </div>
+    </form>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+var TYPE_META = {
+    budget: { wenhao: '预算评审结果审核表', unit: '示例县财政局' },
+    settle: { wenhao: '结算监督审批表', unit: '示例县审计局' }
+};
+var isEdit = {{ 'true' if row else 'false' }};
+
+function showToast(message, type) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'info');
+    toast.innerHTML = message + '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+    container.appendChild(toast);
+    setTimeout(function() {
+        toast.classList.add('out');
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 500);
+    }, 3000);
+}
+
+function updateRate() {
+    var b = parseFloat(document.getElementById('baoshenInput').value);
+    var s = parseFloat(document.getElementById('shenjianInput').value);
+    var el = document.getElementById('ratePreview');
+    if (!isNaN(b) && b > 0 && !isNaN(s)) {
+        var r = (s / b * 100);
+        el.textContent = r.toFixed(2) + '%';
+        el.style.color = (r >= 10) ? '#c0392b' : '#2c3e50';
+    } else {
+        el.textContent = '—';
+        el.style.color = '#2c3e50';
+    }
+}
+
+function onTypeChange() {
+    var t = document.getElementById('auditType').value;
+    var meta = TYPE_META[t];
+    var wenhao = document.getElementById('wenhaoInput');
+    var unit = document.getElementById('shenheUnitInput');
+    // 仅在新增、或值为默认模板值时才自动替换，避免覆盖用户自定义内容
+    if (!isEdit || wenhao.value === TYPE_META.budget.wenhao || wenhao.value === TYPE_META.settle.wenhao || wenhao.value === '') {
+        wenhao.value = meta.wenhao;
+    }
+    if (!isEdit || unit.value === TYPE_META.budget.unit || unit.value === TYPE_META.settle.unit || unit.value === '') {
+        unit.value = meta.unit;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('auditType').addEventListener('change', onTypeChange);
+    document.getElementById('baoshenInput').addEventListener('input', updateRate);
+    document.getElementById('shenjianInput').addEventListener('input', updateRate);
+    updateRate();
+});
+</script>
+</body>
+</html>

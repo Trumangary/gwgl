@@ -1,0 +1,50 @@
+# ===== 数据与用户内容（严禁入库）=====
+gongwen.db
+gongwen.db-shm
+gongwen.db-wal
+gongwen.db-journal
+*.db
+*.sqlite
+*.sqlite3
+uploads/*
+!uploads/.gitkeep
+backups/
+ocr_temp/
+*.log
+nohup.out
+gwgl.pid
+
+# ===== 密钥与证书（严禁入库）=====
+.env
+secret.key
+cert.pem
+key.pem
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+venv/
+.venv/
+env/
+build/
+dist/
+
+# ===== 编辑器 / 操作系统 =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 离线安装包（体积大，与本仓库分离分发）=====
+offline_packages/
+python_install/

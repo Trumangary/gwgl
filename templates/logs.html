@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>操作日志</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", sans-serif; background: #f5f7fa; padding: 20px; margin: 0; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; margin-top: 0; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .btn { display: inline-block; padding: 8px 20px; background: #3498db; color: white; text-decoration: none; border-radius: 5px; border: none; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #2980b9; }
+        .btn-outline { background: transparent; color: #3498db; border: 1px solid #3498db; }
+        .btn-outline:hover { background: #3498db; color: white; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .btn-danger { background: #e74c3c; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-success { background: #27ae60; }
+        .btn-success:hover { background: #219a52; }
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 15px; background: #f8f9fa; padding: 12px 15px; border-radius: 6px; }
+        .filter-bar input, .filter-bar select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        .filter-bar .btn { padding: 6px 18px; font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #34495e; color: white; padding: 10px 8px; text-align: left; white-space: nowrap; }
+        td { padding: 8px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        tr:hover { background: #f1f5f9; }
+        .op-type { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; }
+        .op-type-add { background: #d4edda; color: #155724; }
+        .op-type-edit { background: #cce5ff; color: #004085; }
+        .op-type-delete { background: #f8d7da; color: #721c24; }
+        .op-type-import { background: #fff3cd; color: #856404; }
+        .op-type-export { background: #e9ecef; color: #383d41; }
+        .op-type-restore { background: #d6d8db; color: #1b1e21; }
+        .op-type-restart { background: #cce5ff; color: #004085; }
+        .op-type-undo { background: #f8d7da; color: #721c24; }
+        .clickable { cursor: pointer; color: #3498db; }
+        .clickable:hover { text-decoration: underline; }
+        .pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee; }
+        .pagination .page-btns { display: flex; gap: 3px; flex-wrap: wrap; }
+        .page-btn { padding: 4px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; cursor: pointer; font-size: 13px; }
+        .page-btn:hover { background: #e9ecef; }
+        .page-btn.active { background: #3498db; color: white; border-color: #3498db; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            max-width: 700px;
+            width: 95%;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-box .modal-close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            background: none;
+            border: none;
+        }
+        .modal-box .modal-close:hover { color: #333; }
+        .modal-box h3 { margin-top: 0; }
+        .detail-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+        .detail-table td { padding: 6px 10px; border-bottom: 1px solid #eee; }
+        .detail-table .label { font-weight: bold; width: 100px; color: #555; }
+        .detail-table .old-value { color: #e74c3c; }
+        .detail-table .new-value { color: #27ae60; }
+        .restore-btn { margin-top: 15px; }
+        .empty-msg { text-align: center; color: #888; padding: 30px 0; }
+        .stats { color: #888; font-size: 13px; }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            z-index: 9999999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            animation: toastIn 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: default;
+        }
+        .toast .toast-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0 4px;
+            line-height: 1;
+        }
+        .toast .toast-close:hover { color: white; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        .toast.warning { background: #f39c12; }
+        .toast.info { background: #3498db; }
+        .toast.out { animation: toastOut 0.4s ease forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        @media (max-width: 640px) {
+            .toast-container { top: 75px; right: 10px; max-width: calc(100% - 20px); }
+            .toast { font-size: 13px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+{% include 'navbar.html' %}
+
+<div class="container">
+    <div class="top-bar">
+        <h2>📋 操作日志</h2>
+        <a href="{{ url_for('other.index') }}" class="btn btn-outline">← 返回其他功能</a>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+        <input type="date" id="startDate" placeholder="开始日期">
+        <span style="color:#888;">~</span>
+        <input type="date" id="endDate" placeholder="结束日期">
+        <select id="opType">
+            <option value="">全部类型</option>
+            <option value="新增">新增</option>
+            <option value="编辑">编辑</option>
+            <option value="删除">删除</option>
+            <option value="导入">导入</option>
+            <option value="导出">导出</option>
+            <option value="送签">送签</option>
+            <option value="转签批">转签批</option>
+            <option value="还原">还原</option>
+            <option value="撤销还原">撤销还原</option>
+            <option value="重启">重启</option>
+        </select>
+        <input type="text" id="keyword" placeholder="搜索对象/描述..." style="flex:1;min-width:150px;">
+        <button class="btn" onclick="loadLogs(1)">筛选</button>
+        <button class="btn btn-outline" onclick="resetFilters()">重置</button>
+    </div>
+
+    <!-- 日志列表 -->
+    <div id="logList">
+        <div class="empty-msg">加载中...</div>
+    </div>
+
+    <!-- 分页 -->
+    <div class="pagination" id="pagination">
+        <div class="stats" id="stats"></div>
+        <div class="page-btns" id="pageBtns"></div>
+    </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="detailModal" onclick="if(event.target===this)closeDetail()">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeDetail()">×</button>
+        <h3 id="detailTitle">操作详情</h3>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<!-- Toast容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// Toast
+// ============================================================
+function showToast(message, type) {
+    var container = document.getElementById('toastContainer');
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'info');
+    toast.innerHTML = message + '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
+    container.appendChild(toast);
+
+    var duration = (type === 'error') ? 5000 : (type === 'warning' ? 4000 : 3000);
+    setTimeout(function() {
+        toast.classList.add('out');
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 500);
+    }, duration);
+}
+
+// ============================================================
+// 全局变量
+// ============================================================
+let currentPage = 1;
+let totalPages = 1;
+
+// ============================================================
+// 加载日志列表
+// ============================================================
+function loadLogs(page) {
+    currentPage = page || 1;
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    const opType = document.getElementById('opType').value;
+    const keyword = document.getElementById('keyword').value.trim();
+
+    const params = new URLSearchParams();
+    params.set('page', currentPage);
+    params.set('per_page', 20);
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    if (opType) params.set('op_type', opType);
+    if (keyword) params.set('keyword', keyword);
+
+    fetch('/logs/api/list?' + params.toString())
+        .then(res => res.json())
+        .then(data => {
+            renderLogs(data);
+            renderPagination(data);
+        })
+        .catch(err => {
+            document.getElementById('logList').innerHTML = '<div class="empty-msg">加载失败：' + err.message + '</div>';
+        });
+}
+
+// ============================================================
+// 渲染日志列表
+// ============================================================
+function renderLogs(data) {
+    const container = document.getElementById('logList');
+    if (!data.logs || data.logs.length === 0) {
+        container.innerHTML = '<div class="empty-msg">暂无记录</div>';
+        return;
+    }
+
+    let html = `<table>
+        <thead><tr>
+            <th style="width:160px;">时间</th>
+            <th style="width:80px;">类型</th>
+            <th style="width:120px;">对象</th>
+            <th>变更内容</th>
+            <th style="width:100px;">IP</th>
+            <th style="width:80px;">操作</th>
+        </tr></thead><tbody>`;
+
+    data.logs.forEach(log => {
+        const typeClass = {
+            '新增': 'op-type-add',
+            '编辑': 'op-type-edit',
+            '删除': 'op-type-delete',
+            '导入': 'op-type-import',
+            '导出': 'op-type-export',
+            '还原': 'op-type-restore',
+            '撤销还原': 'op-type-undo',
+            '重启': 'op-type-restart'
+        }[log.op_type] || '';
+
+        let detailSummary = '';
+        if (log.op_detail) {
+            if (typeof log.op_detail === 'string') {
+                detailSummary = log.op_detail.substring(0, 50);
+            } else if (log.op_detail.changes) {
+                const changes = log.op_detail.changes;
+                const items = Object.keys(changes).slice(0, 2);
+                detailSummary = items.map(k => k + ':' + changes[k]).join('; ');
+                if (Object.keys(changes).length > 2) detailSummary += '…';
+            } else if (log.op_detail.message) {
+                detailSummary = log.op_detail.message;
+            } else {
+                detailSummary = JSON.stringify(log.op_detail).substring(0, 50);
+            }
+        }
+
+        html += `<tr>
+            <td>${log.op_time || ''}</td>
+            <td><span class="op-type ${typeClass}">${log.op_type || ''}</span></td>
+            <td>${log.target_desc || '-'}</td>
+            <td>${detailSummary || '-'}</td>
+            <td>${log.ip_address || '-'}</td>
+            <td><span class="clickable" onclick="showDetail(${log.id})">查看详情</span></td>
+        </tr>`;
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+// ============================================================
+// 渲染分页
+// ============================================================
+function renderPagination(data) {
+    const stats = document.getElementById('stats');
+    stats.textContent = `共 ${data.total} 条记录，第 ${data.page}/${data.total_pages} 页`;
+
+    const container = document.getElementById('pageBtns');
+    let html = '';
+    html += `<button class="page-btn" onclick="loadLogs(1)" ${data.page <= 1 ? 'disabled' : ''}>首页</button>`;
+    html += `<button class="page-btn" onclick="loadLogs(${data.page - 1})" ${data.page <= 1 ? 'disabled' : ''}>上一页</button>`;
+    const start = Math.max(1, data.page - 4);
+    const end = Math.min(data.total_pages, data.page + 5);
+    for (let p = start; p <= end; p++) {
+        html += `<button class="page-btn ${p === data.page ? 'active' : ''}" onclick="loadLogs(${p})">${p}</button>`;
+    }
+    html += `<button class="page-btn" onclick="loadLogs(${data.page + 1})" ${data.page >= data.total_pages ? 'disabled' : ''}>下一页</button>`;
+    html += `<button class="page-btn" onclick="loadLogs(${data.total_pages})" ${data.page >= data.total_pages ? 'disabled' : ''}>末页</button>`;
+    container.innerHTML = html;
+}
+
+// ============================================================
+// 重置筛选
+// ============================================================
+function resetFilters() {
+    document.getElementById('startDate').value = '';
+    document.getElementById('endDate').value = '';
+    document.getElementById('opType').value = '';
+    document.getElementById('keyword').value = '';
+    loadLogs(1);
+}
+
+// ============================================================
+// 显示详情弹窗
+// ============================================================
+function showDetail(logId) {
+    fetch('/logs/api/detail/' + logId)
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showToast('❌ ' + data.error, 'error');
+                return;
+            }
+            renderDetail(data);
+        })
+        .catch(err => showToast('❌ 加载详情失败: ' + err.message, 'error'));
+}
+
+// ============================================================
+// 渲染详情
+// ============================================================
+function renderDetail(log) {
+    const modal = document.getElementById('detailModal');
+    document.getElementById('detailTitle').textContent = '操作详情 #' + log.id;
+
+    let html = `<table class="detail-table">
+        <tr><td class="label">时间</td><td>${log.op_time || ''}</td></tr>
+        <tr><td class="label">类型</td><td>${log.op_type || ''}</td></tr>
+        <tr><td class="label">对象</td><td>${log.target_desc || ''}</td></tr>
+        <tr><td class="label">IP</td><td>${log.ip_address || ''}</td></tr>
+    </table>`;
+
+    if (log.op_detail) {
+        let detail = log.op_detail;
+        if (typeof detail === 'string') {
+            try { detail = JSON.parse(detail); } catch(e) {}
+        }
+        if (detail && typeof detail === 'object') {
+            html += `<h4 style="margin-bottom:5px;">变更详情</h4>`;
+            if (detail.changes) {
+                html += `<table class="detail-table">
+                    <tr><th style="text-align:left;">字段</th><th style="text-align:left;">旧值</th><th style="text-align:left;">新值</th></tr>`;
+                for (const [key, val] of Object.entries(detail.changes)) {
+                    const parts = val.split('→');
+                    const oldVal = parts[0] || '';
+                    const newVal = parts[1] || '';
+                    html += `<tr>
+                        <td>${key}</td>
+                        <td class="old-value">${oldVal || '-'}</td>
+                        <td class="new-value">${newVal || '-'}</td>
+                    </tr>`;
+                }
+                html += `</table>`;
+                if (detail.old_data && (log.op_type === '编辑' || log.op_type === '删除')) {
+                    html += `<div class="restore-btn">
+                        <button class="btn btn-success btn-sm" onclick="restoreLog(${log.id})">↩️ 还原到此版本</button>
+                        <span style="color:#888;font-size:12px;margin-left:10px;">将恢复数据到操作前的状态</span>
+                    </div>`;
+                }
+            } else if (detail.message) {
+                html += `<p>${detail.message}</p>`;
+            } else {
+                html += `<pre style="background:#f8f9fa;padding:10px;border-radius:4px;font-size:12px;overflow-x:auto;">${JSON.stringify(detail, null, 2)}</pre>`;
+            }
+            if (log.op_type === '还原') {
+                html += `<div class="restore-btn">
+                    <button class="btn btn-danger btn-sm" onclick="undoLog(${log.id})">↩️ 撤销此还原</button>
+                    <span style="color:#888;font-size:12px;margin-left:10px;">恢复到还原前的状态</span>
+                </div>`;
+            }
+            if (log.op_type === '撤销还原') {
+                html += `<div style="margin-top:15px;color:#888;font-size:13px;">⚠️ 这是一条撤销还原操作，不可再次撤销。</div>`;
+            }
+        } else {
+            html += `<p>${detail}</p>`;
+        }
+    }
+
+    document.getElementById('detailContent').innerHTML = html;
+    modal.classList.add('active');
+}
+
+// ============================================================
+// 关闭详情弹窗
+// ============================================================
+function closeDetail() {
+    document.getElementById('detailModal').classList.remove('active');
+}
+
+// ============================================================
+// 还原日志
+// ============================================================
+function restoreLog(logId) {
+    if (!confirm('确定要还原到该版本吗？当前数据将被覆盖。')) return;
+    fetch('/logs/api/restore/' + logId)
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                closeDetail();
+                loadLogs(currentPage);
+            } else {
+                showToast('❌ ' + (data.error || '还原失败'), 'error');
+            }
+        })
+        .catch(err => showToast('❌ 还原请求失败: ' + err.message, 'error'));
+}
+
+// ============================================================
+// 撤销还原
+// ============================================================
+function undoLog(logId) {
+    if (!confirm('确定要撤销此次还原操作吗？\n数据将恢复到还原前的状态。')) return;
+    fetch('/logs/api/undo/' + logId)
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                closeDetail();
+                loadLogs(currentPage);
+            } else {
+                showToast('❌ ' + (data.error || '撤销失败'), 'error');
+            }
+        })
+        .catch(err => showToast('❌ 撤销请求失败: ' + err.message, 'error'));
+}
+
+// ============================================================
+// 初始化加载
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    loadLogs(1);
+});
+</script>
+</body>
+</html>
