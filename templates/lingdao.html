@@ -602,10 +602,10 @@ function batchDelete() {
     var ids = [], details = [];
     checked.forEach(function(cb) {
         var row = cb.closest('tr');
-        var cells = row.querySelectorAll('td');
-        var offset = signType === 'paper' ? 2 : 1;
-        var laiwen = cells[offset] ? cells[offset].textContent.trim() : '未知';
-        var wenhao = cells[offset+1] ? cells[offset+1].textContent.trim() : '无文号';
+        var laiwenEl = row.querySelector('td.col-laiwen');
+        var wenhaoEl = row.querySelector('td.col-wenhao');
+        var laiwen = laiwenEl ? laiwenEl.textContent.trim() : '未知';
+        var wenhao = wenhaoEl ? wenhaoEl.textContent.trim() : '无文号';
         details.push(laiwen + ' - ' + wenhao);
         ids.push(parseInt(cb.dataset.id));
     });
@@ -838,14 +838,14 @@ function loadFilterOptions() {
     var fields = ['laiwen', 'wenhao', 'content', 'pishi'];
     var rows = document.querySelectorAll('tbody tr');
     if (rows.length === 0 || (rows.length === 1 && rows[0].querySelector('.empty'))) return;
-    var colIndex = { 'laiwen': 3, 'wenhao': 4, 'content': 5, 'pishi': 6 };
-    if (signType === 'paper') { colIndex = { 'laiwen': 4, 'wenhao': 5, 'content': 6, 'pishi': 7 }; }
+    // 按列 class 取值，避免新增复选框/序号列导致硬编码下标错位
+    var fieldClass = { 'laiwen': 'col-laiwen', 'wenhao': 'col-wenhao', 'content': 'col-content', 'pishi': 'col-pishi' };
     fields.forEach(function(field) {
         var values = new Set();
         rows.forEach(function(row) {
-            var cells = row.querySelectorAll('td');
-            if (cells.length > colIndex[field]) {
-                var val = cells[colIndex[field]].textContent.trim();
+            var cell = row.querySelector('td.' + fieldClass[field]);
+            if (cell) {
+                var val = cell.textContent.trim();
                 if (val) values.add(val);
             }
         });
